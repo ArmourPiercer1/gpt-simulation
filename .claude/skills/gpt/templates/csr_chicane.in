@@ -1,0 +1,55 @@
+# CSR in a 4-bend chicane — DESY 2002 benchmark, scaled down for a quick local run.
+#   csr1d is declared ONCE at the top, like a space-charge element (not per bend).
+#   The Coulomb (space-charge-like) near field is built INTO csr1d; do NOT also add a
+#   spacecharge element. "NoCoulomb" drops it (right for high-energy, small beams).
+# Quick run:  gpt -j 4 -o out.gdf csr_chicane.in
+# Production:  mpirun -np N gpt -j 1 -o out.gdf csr_chicane.in nps=8e6 amp=0.02
+
+csr1d( "NoCoulomb" ) ;
+
+if( !defined(nps) ) nps = 2000 ;               # scale up to millions for production
+if( !defined(amp) ) amp = 0 ;                  # density-modulation amplitude (microbunching)
+Qtot   = -1.0e-9 ;                             # 1 nC bunch
+meanE  = 0.5e9 ;                               # 500 MeV
+stdE   = 10e3 ;
+achirp = 36 ;                                  # energy chirp (drives compression)
+betaX = 40 ; betaY = 13 ; alphaX = 2.6 ; alphaY = 1.0 ;
+epsX = 1e-6 ; epsY = 1e-6 ;                    # 1 um normalized emittances
+sigma_s = 200e-6 ;                             # 200 um bunch length
+start_s = -10e-3 ;                             # start 10 mm upstream of magnet 1
+
+gamma     = 1 + abs(qe)*meanE/(me*c^2) ;       # ~979
+gammabeta = sqrt( gamma^2 - 1 ) ;
+beta      = sqrt( 1 - 1/gamma^2 ) ;
+
+# --- Beam from Twiss/Courant-Snyder parameters ---
+setparticles( "beam", nps, me, qe, Qtot ) ;
+setxdist( "beam", "g", 0, sqrt(epsX*betaX/gamma), 5, 5 ) ;
+setydist( "beam", "g", 0, sqrt(epsY*betaY/gamma), 5, 5 ) ;
+setzdist( "beam", "g", 0, sigma_s, 5, 5 ) ;
+addzoscillation( "beam", amp, 25/sigma_s ) ;   # microbunching seed (amp=0 -> none)
+setGdist(  "beam", "g", gamma, abs(qe)*stdE/(me*c^2), 5, 5 ) ;
+setGBxdist( "beam", "g", 0, gammabeta*sqrt(epsX/betaX/gamma), 5, 5 ) ;
+setGBydist( "beam", "g", 0, gammabeta*sqrt(epsY/betaY/gamma), 5, 5 ) ;
+addxdiv( "beam", 0, -gammabeta*alphaX/betaX ) ;
+addydiv( "beam", 0, -gammabeta*alphaY/betaY ) ;
+addzdiv( "beam", 0, -(me*c^2/abs(qe))*(gamma-1)*achirp ) ;
+setextrapolate( "beam", start_s/c ) ;          # analytically drift back, start outside fringe
+
+# --- 4-bend chicane (rectmagnet dipoles, polarity + - - +) ---
+Lb = 0.5 ; L0 = 5.0 ; Li = 1.0 ; Lf = 2.0 ; R = 10.35 ;
+zB1 = Lb/2 ; zB2 = zB1+L0+Lb ; zB3 = zB2+Li+Lb ; zB4 = zB3+L0+Lb ; zf = zB4+Lb/2+Lf ;
+BfieldA = gammabeta*me*c/( abs(qe)*R ) ;        # ~0.16 T
+gap = 5e-3 ; d1 = 0 ; b1 = 2/gap ; b2 = 0 ;     # rectmagnet(ECS,a,b,Bfield,dl,b1,b2)
+rectmagnet( "wcs","z", zB1, 10,Lb, +BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB2, 10,Lb, -BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB3, 10,Lb, -BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB4, 10,Lb, +BfieldA, d1,b1,b2 ) ;
+
+# --- Output ---
+zminmax( "wcs","I", -1, 15.001 ) ;
+accuracy( 6 ) ;
+dtmax = Lb/c ;                                  # ~one step per magnet length
+writedG() ;                                     # per-particle Lorentz-factor change dG
+snapshot( 0, zf/(beta*c), zf/(beta*c)/40 ) ;    # energy loss / beam along the line
+screen( "wcs","I", zf ) ;                       # final beam at z = 15 m

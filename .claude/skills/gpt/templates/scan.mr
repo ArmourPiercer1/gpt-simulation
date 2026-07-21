@@ -1,0 +1,3 @@
+# Scan beam energy gamma from 80 to 120 in steps of 5  (pairs with quadscan.in)
+# Each line: <name> <from> <to> <step>  (scan)   or   <name> <value>  (fixed)
+gamma 80 120 5

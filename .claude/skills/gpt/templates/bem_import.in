@@ -1,0 +1,20 @@
+# Import a solved BEM field into GPT.
+# Prereq: run the BEMdraw -> BEMmesh -> BEMsolve pipeline in bem_sphere.geom first,
+# producing sphere.gdf + sphere_r.stl in this directory.
+# Run: gpt -o probe.gdf bem_import.in
+
+# The electrode name is the mesh filename that was passed to BEMsolve.
+# The trailing number sets that electrode's voltage (here 1 V) — change it freely
+# without re-solving.
+BEMcharges( "wcs","I", "sphere.gdf", "sphere_r.stl", 1 ) ;
+
+# --- Probe the on-axis field (particles at rest; tout(0) writes fEx/fEy/fEz + Vbem) ---
+setstartline( "probe", 60, 0,0,0.006, 0,0,0.05 ) ;
+tout( 0 ) ;
+
+# --- To TRACK a beam through the electrode instead, replace the two lines above with: ---
+# setparticles( "beam", 1000, me, qe, 0 ) ;
+# setrxydist( "beam", "u", 0, 1e-3 ) ;
+# setphidist( "beam", "u", 0, 2*pi ) ;
+# setGdist( "beam", "u", 1 + abs(qe)*5000/(me*c^2), 0 ) ;   # 5 keV beam
+# screen( "wcs","I", 0.02 ) ;

@@ -1,0 +1,18 @@
+# Electrostatic accelerator — a uniform E-field accelerates a low-energy beam
+# Run: gpt -o out.gdf accel.in
+# Analyze energy gain: gdfa -o e.gdf out.gdf time avgz avgG
+
+if( !defined(Ez) )  Ez  = 1e6 ;                 # accelerating field [V/m] (1 MV/m)
+if( !defined(nps) ) nps = 200 ;
+E0 = 1e3 ;                                      # start energy [eV] (1 keV)
+G0 = 1 + abs(qe)*E0/(me*c^2) ;
+
+setparticles( "beam", nps, me, qe, 0 ) ;
+setrxydist(   "beam", "u", 0.1e-3, 0.2e-3 ) ;
+setphidist(   "beam", "u", 0, 2*pi ) ;
+setGdist(     "beam", "u", G0, 0 ) ;
+
+# erect(ECS, a, b, L, E): 1 m long field region (z = 0..1), 1 m transverse aperture
+erect( "wcs","z",0.5, 1,1,1, -Ez ) ;
+
+snapshot( 0, 6e-9, 0.1e-9 ) ;                   # energy/position vs time

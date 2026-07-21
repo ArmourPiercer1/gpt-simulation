@@ -1,0 +1,23 @@
+# Quad doublet whose gradients Q1,Q2 are tuned by gdfsolve to form a waist at z=1 m.
+# Optimize: gdfsolve -v -o out.gdf waist.sol gpt gdfsolve_waist.in gamma=100
+# Standalone (uses the default Q1,Q2 below): gpt -o out.gdf gdfsolve_waist.in
+
+if( !defined(gamma) ) gamma = 100 ;
+if( !defined(Q1) )    Q1 = 3 ;                  # gdfsolve overrides these two
+if( !defined(Q2) )    Q2 = -3 ;
+radius = 6e-3 ;
+
+accuracy(5) ;                                   # gdfsolve needs low simulation noise
+setparticles( "beam", 100, me, qe, 0.0 ) ;
+setrxydist(   "beam", "u", radius/2, radius ) ;
+setphidist(   "beam", "u", 0, 2*pi ) ;
+GBr = 10e-3 ;
+setGBrxydist( "beam", "u", GBr/2, GBr ) ;
+setGBphidist( "beam", "u", 0, 2*pi ) ;
+setGdist(     "beam", "u", gamma, 0 ) ;
+
+quadrupole( "wcs","z",0.2, 0.1, Q1 ) ;
+quadrupole( "wcs","z",0.5, 0.2, Q2 ) ;
+
+snapshot( 0, 4e-9, 0.05e-9 ) ;
+screen( "wcs","I", 1.0 ) ;                      # waist target plane (matches waist.sol .position)

@@ -1,0 +1,31 @@
+# Photocathode injector — 100 pC bunch emitted into a DC gun field
+# Run: gpt -o out.gdf photoinjector.in
+# Physics: particles are released over the laser pulse length (settdist) into a
+# uniform accelerating field; space charge is on because the bunch carries charge.
+
+if( !defined(nps) )  nps  = 1000 ;              # macro-particles
+if( !defined(Qtot) ) Qtot = -100e-12 ;         # total charge [C]  (100 pC)
+tlen   = 100e-15 ;                             # laser pulse length [s] (100 fs)
+radius = 0.25e-3 ;                             # spot radius [m] (0.25 mm)
+Egun   = 100e6 ;                               # gun field [V/m] (100 MV/m)
+
+setparticles( "beam", nps, me, qe, Qtot ) ;
+setrxydist(   "beam", "u", radius/2, radius ) ;
+setphidist(   "beam", "u", 0, 2*pi ) ;
+
+# --- Emission momentum from the cathode work-function spread (~0.4 eV) ---
+Eo = 0.4 ;                                     # mean excess energy [eV]
+G  = 1 - q*Eo/(m*c*c) ;                        # gamma  (q<0, so this is >1)
+GB = sqrt( G^2 - 1 ) ;
+setGBzdist(     "beam", "*u", GB, 0 ) ;
+setGBthetadist( "beam", "u", pi/4, pi/2 ) ;    # into the half-space z>0
+setGBphidist(   "beam", "u", 0, 2*pi ) ;
+
+# --- Gun field + time-dependent emission ---
+erect( "wcs","I", 1,1,1, -Egun ) ;             # uniform E-field 100 MV/m
+settdist( "beam", "u", 0, tlen ) ;             # release uniformly over the pulse
+
+# --- Space charge (bunch carries charge): PIC mesh with cathode image charge ---
+spacecharge3Dmesh( "Cathode" ) ;
+
+snapshot( -tlen/2, 1.5e-9, 0.02e-9 ) ;         # follow the bunch out of the gun

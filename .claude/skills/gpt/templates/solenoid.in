@@ -1,0 +1,21 @@
+# Solenoid focusing — a 2 MeV electron beam through a solenoid
+# Run: gpt -o out.gdf solenoid.in    (override e.g. gpt ... Eo=5e6)
+
+if( !defined(Eo) )  Eo  = 2e6 ;                 # kinetic energy [eV]
+if( !defined(nps) ) nps = 200 ;                 # macro-particles
+G    = 1 + abs(qe)*Eo/(me*c^2) ;                # Lorentz factor from energy
+
+# --- Initial beam: 5 mm-radius disk, mono-energetic, with a little divergence ---
+setparticles( "beam", nps, me, qe, 0 ) ;        # Qtot=0 -> optics study, no space charge
+setrxydist(   "beam", "u", 2.5e-3, 5e-3 ) ;     # uniform disk, radius 5 mm
+setphidist(   "beam", "u", 0, 2*pi ) ;
+setGBrxydist( "beam", "u", 5e-3, 10e-3 ) ;      # radial divergence gamma*beta_r
+setGBphidist( "beam", "u", 0, 2*pi ) ;
+setGdist(     "beam", "u", G, 0 ) ;             # sets gamma (and gamma*beta_z)
+
+# --- Solenoid: solenoid(ECS, R, I) placed at z = 0.2 m ---
+solenoid( "wcs","z",0.2, 0.1, 40000 ) ;         # coil radius 0.1 m, 40000 A-turns
+
+# --- Output ---
+snapshot( 0, 4e-9, 0.05e-9 ) ;                  # envelope vs time (group_by=time)
+screen( "wcs","I", 0.5 ) ;                      # beam at z = 0.5 m (group_by=position)
