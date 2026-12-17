@@ -14,7 +14,7 @@ Use BEM when a task needs the **real static field of shaped conductors** (electr
 2. **Mesh — `BEMmesh -s 10 -o e_r.stl e.stl [neighbors...]`.** Once per electrode; list adjacent electrodes for refinement where they nearly touch.
 3. **Solve — `BEMsolve -p 5 -o out.gdf [-n k -m] [-g grnd_r.stl] e1_r.stl e2_r.stl ...`.** Solves surface charge per electrode (at 1 V). Exploit symmetry (`-n`/`-m`/`-z`) to shrink it; ground fixed electrodes with `-g`; a trailing number marks a dielectric; add `-l line.gdf` for the fast near-axis expansion. **This is a full run** — a fine mesh solve is expensive; propose it and wait ([`gpt-run`](../gpt-run/SKILL.md) guardrail).
 4. **Import into GPT.** Set voltages in the deck without re-solving:
-   - `BEMcharges("wcs","I", "out.gdf", ["Oversample",3,] "e_r.stl", V) ;` — full 3D field.
+   - `BEMcharges("wcs","I", "out.gdf", "Oversample", 3, "e_r.stl", V) ;` — full 3D field.
    - `map1D_E_Ylm("wcs","I", "line.gdf", "e_r.stl", V) ;` — fast, near-axis only.
    See [`../gpt/templates/bem_import.in`](../gpt/templates/bem_import.in).
 5. **Track & analyze.** For a lens, add `aberrations(order,…)` + a `screen` at the focus (→ [`aberrations.md`](../gpt/reference/aberrations.md)). BEM-specific gdfa progs: `dr_50`, `Eccentricity`, virtual-source-size `vss_dr50`/`vsz_*`. Field/potential columns: `Vbem`, `EkinVbem`. → [`gpt-analyze`](../gpt-analyze/SKILL.md)

@@ -14,6 +14,17 @@ All parameters are **SI** (m, s, kg, C, V/m, T) unless a command says otherwise.
 
 Useful built-in constants in the deck language: `c`, `pi`, `deg`, `me`, `mp`, `qe`, `eps0`, `mu0`. Constants `m`,`q` default to `me`,`qe`. Note `deg = 180/pi`, so **radians = degrees/deg** — e.g. `45/deg` is 45° in radians.
 
+**Derive γ inside the deck, never retype it.** The constants are GPT's own: `me*c^2 = 8.187e-14 J` (a rest energy of `5.11e5 eV`), and the kinetic energy `K0` below is in eV, so the canonical conversion is:
+
+```
+K0  = 5.0e4 ;                     # kinetic energy [eV]
+G0  = 1 + abs(qe)*K0/(me*c^2) ;   # gamma
+GB0 = sqrt(G0^2 - 1) ;            # gamma*beta
+outputvalue("G0chk", G0) ;        # writes a named scalar block you can read back
+```
+
+Computing the same number in another language and pasting it (where `m_e c²` is conventionally MeV) is the classic silent error: the deck runs, the beam is off by 10⁶, and the output looks plausible until you read the energy. Gate the first run on `outputvalue`: `G0` must be O(1)–O(10) and `GB0 ≈ sqrt(G0²−1)`, and the tracked energy must reproduce the design value — not merely "the run exited 0".
+
 ## Particle state (per macro-particle)
 
 - **Position** `x,y,z` [m]; `rxy = sqrt(x²+y²)` [m].
@@ -27,7 +38,8 @@ _Charge only matters when a space-charge element is present; otherwise `Qtot` is
 
 - **WCS** — World Coordinate System, the base right-handed Cartesian frame. Name: `"wcs"`.
 - **ECS** — Element Coordinate System. **First argument of almost every field element.** The element's field is authored at its own origin; the ECS places/orients it in the world.
-- **CCS** — Custom Coordinate System, a named frame for beamlines that bend. Benders (`sectormagnet`, `isectormagnet`) move particles **from one CCS to another**; screens/tout/snapshot can output relative to a CCS. Define with `ccs(...)`.
+- **CCS** — Custom Coordinate System, a named frame for beamlines that bend. Benders (`sectormagnet`, `isectormagnet`) move particles **from one CCS to another**; screens/tout/snapshot can output relative to a CCS. Define with `ccs(...)`; for a bend the magnet sits at the apex where the two z-axes intersect, so put the toCCS origin there ([`elements.md`](elements.md)).
+- **The frame is per particle, and elements are only visible in it.** Particles carry a reference to a frame (initially `"wcs"`) and **only elements defined relative to that frame act on them** (manual §1.4.3). Declare a `ccs` and put a map, quad or bend on it while the beam is still in wcs and the element is silently dead — zero field, exit 0, no warning (the manual says it outright: "will result in invisible beamline components"). Only `sectormagnet`/`isectormagnet`, `ccsflip` and a `settransform` whose ECS does not start with `"wcs"` transfer particles between frames. For a deck that stays in one straight frame, author everything in wcs (maps included); to use a CCS element, author the beam in that frame's coordinates and transfer it with `settransform("name","I","beam")` (a wcs-authored beam needs the inverse offset).
 
 ### The `"wcs","z",pos` idiom (ECS spec)
 

@@ -26,5 +26,5 @@ Read `.gdf` into numpy with the shipped helpers (easygdf primary, validated agai
 ## Notes
 
 - The helpers need `easygdf`, `numpy`, `matplotlib` in the active Python env. If import fails, `uv add easygdf numpy matplotlib` (preflight in [`gpt-run`](../gpt-run/SKILL.md) covers this).
-- Fallback: if easygdf ever fails on a file, `gpt_read.read_via_gdf2a(path)` parses the official `gdf2a` dump instead.
+- **Do not write another GDF parser.** `gpt_read.py` already returns per-group arrays and the group coordinate (`read`, `groups`); `gdf2a` is only a fallback converter and is absent from some distributions (`gpt_read.read_via_gdf2a` uses it when present). Raw-tree details (one block per trigger, `value` = the group coordinate, no `t` child in time groups) are in [`analysis-gdfa.md`](../gpt/reference/analysis-gdfa.md).
 - Definitions the helpers use (emittance `sqrt(⟨x²⟩⟨GBx²⟩−⟨x·GBx⟩²)`, Courant-Snyder with `x'=Bx/Bz`) are documented and golden-tested in [`analysis-gdfa.md`](../gpt/reference/analysis-gdfa.md).

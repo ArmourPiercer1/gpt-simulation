@@ -1,6 +1,6 @@
 # GPT reference — command-line tools
 
-> The GPT toolchain (all on PATH at `C:\Program Files\General Particle Tracer\bin\`). Distilled from UserManual §1.2, §3.
+> The GPT toolchain — `gpt`, `gdfa`, `mr`, `gdfsolve`, `BEM*` install together (on the installer's `bin` directory, which must be on PATH), but the converters (`asci2gdf`, `gdf2a`, `gdf2vtp`, …) are separate downloads in some distributions. Distilled from UserManual §1.2, §3.
 
 ## Run
 
@@ -8,15 +8,17 @@
 gpt [-v] [-j nCPU] [-o out.gdf] in.in [var=value ...]
 ```
 - `-o out.gdf` write GDF output (else stdout); `-v` per-step progress to stderr; `-j nCPU` cores (default: all); `-s` spin tracking.
-- `var=value` supplies/overrides a deck variable (e.g. `gamma=100`); strings need escaped quotes.
-- **`GPTLICENSE`** must be set (env var or `GPTLICENSE=N` arg). Never print its value.
+- `var=value` overrides a deck variable (e.g. `gamma=100`); names are **positional**, with no leading dash (`-phi0=…` → `gpt: Error: Invalid commandline option`); strings need escaped quotes.
+- The value must be a **plain number** (or quoted string): `phi=45/deg` is rejected with `Invalid commandline option` — pass radians, `phi=0.785398`. A name the deck never assigns is **silently ignored** (exit 0, default used), so an entire scan can be a no-op: default every knob in the deck (`if(!defined(phi)) phi=… ;`) and confirm the override landed with `outputvalue("phi_used", phi)`.
+- **Licensing** is build-dependent: some installations need `GPTLICENSE` (env var or `GPTLICENSE=N` arg), others run without it. Don't gate work on the variable — run a one-particle, one-step deck and let `gpt` answer. Never print a license value.
 
 Canonical run→analyze sequence:
 ```
 gpt      -o result.gdf beam.in
 gdfa     -o std.gdf    result.gdf time stdx stdy avgz nemixrms
-gdf2a    -o std.txt    std.gdf
+gdf2a    -o std.txt    std.gdf          # only if gdf2a is installed
 ```
+If `gdf2a` is absent, skip it and read `std.gdf` with easygdf (`load_screens_touts`) or `gpt-analyze/scripts/gpt_read.py` — see [`analysis-gdfa.md`](analysis-gdfa.md).
 
 ## Convert INTO GDF (field maps, particle files)
 
@@ -24,6 +26,8 @@ gdf2a    -o std.txt    std.gdf
 |---|---|
 | `asci2gdf -o out.gdf in.txt` | ASCII table → GDF (columns named by a `#`-header line; per-column scale factors → SI) |
 | `astra2gdf`, `fish2gdf`, `raw2gdf` | ASTRA / SUPERFISH / raw-binary → GDF |
+
+**Check before relying on one:** `which asci2gdf gdf2a gdf2vtp` (or the platform equivalent) — the converters are frequently not installed even when `gpt` is. Fallbacks: write a map with `easygdf.save` ([`field-maps.md`](field-maps.md)), read output with `easygdf` / `gpt_read.py` ([`analysis-gdfa.md`](analysis-gdfa.md)).
 
 ## Analyze / convert OUT of GDF
 

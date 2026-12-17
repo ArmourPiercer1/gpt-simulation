@@ -12,13 +12,21 @@ gdfa [-o out.gdf] infile  group_by  prog [prog ...]
   - `time` — for `snapshot`/`tout` output
   - `position` — for `screen` output
   - `<paramname>` — the scanned variable's name, under MR (see [`scan-optimize.md`](scan-optimize.md))
-- Each `prog` is a scalar function evaluated per group; `gdfa` collapses the `group_by` level into arrays. The `group_by` variable is always emitted. Convert the result to text with `gdf2a` for numpy/pandas.
+- Each `prog` is a scalar function evaluated per group; `gdfa` collapses the `group_by` level into arrays. The `group_by` variable is always emitted. `gdfa` writes a **GDF**, not text — convert with `gdf2a` when it is installed (it is not part of every GPT distribution).
 - **Averages are weighted by `nmacro`** (elementary particles per macro). When `nmacro=0` for all (charge-free beam), gdfa falls back to equal weights.
 
 ```
 gdfa -o std.gdf result.gdf time stdx stdy avgz nemixrms nemiyrms avgG
 gdf2a -o std.txt std.gdf
 ```
+
+## Reading the GDF directly
+
+When `gdf2a`/`gdftrans` are missing, read the file in Python — do not write your own parser: [`gpt-analyze/scripts/gpt_read.py`](../../gpt-analyze/scripts/gpt_read.py) and `gpt_stats.py` already do it (`read`, `groups`, `read_via_gdf2a` as the fallback), and `easygdf.load_screens_touts(path)` splits time/position groups and returns each group's coordinate.
+
+The raw tree, if you must open the file yourself: `easygdf.load(path)["blocks"]` is a **list** of `{"name", "value", "children"}` in file order. Every instance of an output trigger is a separate block of the same name, its `value` is that group's coordinate (simulation time [s] for `snapshot`/`tout`, plane position [m] for `screen`), and its `children` are the per-particle arrays. Time-output blocks therefore carry **no `t` child** — the time is the block's `value`; only `screen` adds `t`. A dict keyed by block name silently keeps just one group out of thousands.
+
+Groups where every particle was lost come back with empty arrays, so a per-group statistic is `nan` there: filter on `n > 0` (or `numpar`) before averaging or plotting, or a beam-loss run reads as a `nan` physics result.
 
 ## Common progs
 

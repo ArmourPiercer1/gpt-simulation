@@ -69,3 +69,13 @@ _Avoid_: statistic, metric, quantity
 **group_by**:
 The hierarchy level `gdfa`/`gdftrans` collapse over: `time`, `position`, or a scanned parameter name. **Must match the output trigger used in the deck.**
 _Avoid_: key, axis, index
+
+## Tracking & numerics
+
+**Global element**:
+An element whose field is evaluated at the particle's position on every step — field maps, space charge, BEM charges. It has no hard entry/exit for the integrator, so a thin field region can be crossed between two accepted steps with **no error and no warning**; bound the step with `dtmax`. Contrast a local element (`drift`, `quadrupole`), whose geometry is known to the tracker.
+_Avoid_: volume element, field source
+
+**Field map**:
+An externally computed field imported into the deck (`map1D_*`, `map2D_*`, `map25D_*`, `map3D_*`) as a GDF table of grid coordinates plus field components. Its array layout is a convention you must get right before trusting any physics — [`reference/field-maps.md`](reference/field-maps.md).
+_Avoid_: table, grid file

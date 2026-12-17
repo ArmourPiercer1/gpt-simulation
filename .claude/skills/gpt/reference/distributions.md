@@ -16,12 +16,14 @@ set<coord>dist("beam", "<code>", <params...>) ;  # one call per phase-space proj
 | Code | Shape | Params |
 |---|---|---|
 | `"d"` | delta | `center` |
-| `"u"` | uniform | `center, L` (full width) |
-| `"g"` | gaussian | `center, sigma, [nsig_left, nsig_right]` (truncation) |
+| `"u"` | uniform | `center, L` (full width — **not** min/max) |
+| `"g"` | gaussian | `center, sigma, nsig_left, nsig_right` — all four required; truncation args are **positive magnitudes** in σ |
 | `"l"` | linear ramp | `center, L, hstart, hend` |
 | `"c"` | cosine | `center, L, alpha` |
 | `"s"` | sphere | `center, R` |
 | `"f"` | from file | `"file","x","P(x)",scale,offset` |
+
+Truncation is applied as `[center − left·σ, center + right·σ]`, so `("g",0,5e-4,4,4)` is ±4σ and `("g",0,5e-4,10,10)` is effectively untruncated. The parameter count is fixed: three arguments give `Error: Gaussian distribution: "g",center,sigma,left,right`, and a **negative** span makes GPT spin (`Error: Too many iterations in iiGaussian`, repeated once per particle). For a radial distribution keep `left < center/σ` so no radius goes negative.
 
 **Sampling modifiers** (prefix on the code): default = low-noise **Hammersley** (quasi-random, low emittance noise); `~` = pseudo-random; `randomize;` forces a fresh sequence each run. Prefer default Hammersley for reproducible, low-noise beams.
 
@@ -33,9 +35,35 @@ set<coord>dist("beam", "<code>", <params...>) ;  # one call per phase-space proj
 
 ## Momentum setters (§4.2.3)
 
-`setGdist(set,code,...)` sets γ (energy), adjusting γβz. Also `setGBxdist`, `setGBydist`, `setGBzdist`, `setGBrxydist`, `setGBphidist`, `setGBthetadist`; emittance injectors `setGBxemittance(set,emittance)`, `setGByemittance`; `addGoscillation`, `addxdiv(set,pos,div)` / `addydiv` (add divergence/correlation).
+`setGdist(set,code,...)` sets γ; `setGBxdist`, `setGBydist`, `setGBzdist`, `setGBrxydist`, `setGBphidist` (azimuth from +x), `setGBthetadist` (polar angle from +z); emittance injectors `setGBxemittance(set,emittance)`, `setGByemittance`; `addGoscillation`, `addxdiv(set,pos,div)` / `addydiv` (divergence).
 
 **Mono-energetic beam:** `setGdist("beam","u",gamma,0)` (γ delta at `gamma`).
+
+**Emittance injectors scale, they do not create.** `setGBxemittance(set,emit)` multiplies the existing `γβx` spread by `emit / sqrt(⟨x²⟩⟨γβx²⟩ − ⟨x·γβx⟩²)`, so on a zero-emittance (delta) distribution it fails with `Error: Initial imittance is zero. Scaling impossible`. Build the correlation first — a Gaussian spot `σx` times a Gaussian divergence `σx' = ε/σx` — then optionally re-scale; and place `setGB*emittance` **before** `setGdist`.
+
+**γ is derived, not independent:** γ = √(1 + (γβx)² + (γβy)² + (γβz)²). Each setter writes only its own coordinate and `setGdist` rebalances γβz for whatever transverse momentum exists *at that moment* — so the order of energy and momentum calls is a real decision:
+
+- `setGdist(G0)` **then** `setGBxdist(GB0)` leaves γβz untouched and γ becomes √(G0²+GB0²): measured G 10.78 → 15.22 for γβx = γβz = 10.74, with β split evenly between x and z. Exit 0, no warning.
+- Setting a component *without* `setGdist` is self-consistent — the momentum fixes γ (`setGBxdist(GB0)` gives γ = √(1+GB0²) and β = (0.9957,0,0)).
+
+So either set γ last (and let it derive the missing component) or set the components and omit `setGdist`. "Set the energy" is not "fix the energy": confirm it with `outputvalue`/`tout` and read `G` back.
+
+**Aiming the beam, keeping γ.** `setGBthetadist` + `setGBphidist` after the energy rotate the existing |p| and leave γ exactly unchanged (measured: G unchanged to 1e-9; θ=60°, φ=90° → β = (0.000, 0.862, 0.498)). They also **overwrite every particle's polar angle**, so a divergence added before them is flattened — add the divergence while the beam is still on +z, then rotate the whole set rigidly with `settransform` (below).
+
+**Divergence only works near +z.** `addxdiv`/`addydiv` rebuild γβz from the remaining components, so they require the beam to keep a +z component. Aimed across the axis they abort — `Error: Not able to maintain gamma`, on the offending line — measured at θ=90° (θ = 0…89° ran). The order that works: energy → `addydiv` while the beam is on +z → then rotate it into place rigidly, because `setGBthetadist` would flatten the divergence:
+
+```
+K0 = 5e6 ; G0 = 1 + abs(qe)*K0/(me*c^2) ;   # gamma from kinetic energy [eV]
+setparticles("beam",201,me,qe,0) ;
+setxdist("beam","d",0) ; setydist("beam","u",0,4e-3) ; setzdist("beam","d",0) ;
+setGdist("beam","d",G0) ;                   # energy first: |p| set, travels +z
+addydiv("beam",0,1.0) ;                     # divergence [rad/m], beam still on +z
+settransform("wcs","Y",pi/2,"beam") ;       # rigid rotation: +z becomes +x
+accuracy(8) ; tout(0) ;
+```
+
+`G` stays G0 exactly; β = (0.9957, |βy| ≤ 2e-4 from the divergence, 0). `settransform` is a coordinate transform, so positions rotate with the momenta — use it at the source or account for the moved origin.
+
 
 ## Set-level operations (§4.2.1)
 
