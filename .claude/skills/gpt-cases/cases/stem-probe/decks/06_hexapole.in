@@ -1,0 +1,36 @@
+# stem-probe stage 6 -- hexapole corrector scaling (T6).
+# Two hard-edge sextupoles in a drift, antisymmetric excitation (sgn=-1), point
+# source.  The measured laws (REPORT.md 4a):
+#     single hexapole (sgn=0):   A2 ~ G^1.00
+#     antisymmetric pair:        C3 < 0, |C3| ~ G^1.97
+# NOTE: this is a DRIFT-ONLY cell (virtual image).  The fitted SCALING is clean
+# (R^2 = 1.0000, errors ~1e-8), but the ABSOLUTE A2/C3 are not physical: a pure
+# drift with no multipoles already reports C3 = z/4 and A3 = z/12, and the same
+# cell read through a narrow vs a wide angular annulus differs by 2x at G=100.
+# Use this deck for the exponents only; quote metres from a real-image deck.
+#   gpt -o 06_g100.gdf 06_hexapole.in G=100 sgn=-1
+#   gpt -o 06_a2.gdf   06_hexapole.in G=300 sgn=0     # single-hexapole A2 control
+if( !defined(Eo) )    Eo=200e3 ;
+if( !defined(nps) )   nps=4000 ;
+if( !defined(G) )     G=100 ;           # hexapole strength [T/m^2]
+if( !defined(sgn) )   sgn=-1 ;          # -1 antisymmetric pair, 0 = single hexapole
+if( !defined(L) )     L=0.01 ;          # hexapole length [m]
+if( !defined(z1) )    z1=0.05 ;
+if( !defined(sep) )   sep=0.02 ;        # gap between the two hexapoles
+if( !defined(zs) )    zs=0.12 ;         # first screen; second at zs+0.01
+if( !defined(amax) )  amax=2e-3 ;
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", nps, me, qe, 0 ) ;
+setxdist( "beam","d", 0 ) ; setydist( "beam","d", 0 ) ;   # point source
+setGBrxydist( "beam","u", amax*GB0/2, amax*GB0 ) ;
+setGBphidist( "beam","u", 0, 2*pi ) ;
+setGdist( "beam","d", G0 ) ;
+setzdist( "beam","d", 0 ) ;
+sextupole( "wcs","z", z1, L, G ) ;
+sextupole( "wcs","z", z1+L+sep, L, sgn*G ) ;
+screen( "wcs","I", zs ) ;
+screen( "wcs","I", zs+0.01 ) ;
+aberrations( 3, "MinR2", 0.99 ) ;
+accuracy( 5 ) ;
+zminmax( "wcs","I", -0.001, 0.5 ) ;

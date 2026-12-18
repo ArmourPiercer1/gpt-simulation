@@ -1,6 +1,6 @@
 ---
 name: gpt
-description: Drive GPT (General Particle Tracer) charged-particle simulations end to end — author .in decks, run gpt, analyze .gdf output, scan and optimize. This is the entry point: it routes to five modules (pipeline, numerics, troubleshooting, specialist solvers, worked cases). Use when the user mentions GPT / General Particle Tracer, particle tracking, beam dynamics, .in decks, .gdf files, gdfa, emittance/envelope studies, or space-charge simulation.
+description: Drive GPT (General Particle Tracer) charged-particle simulations end to end — author .in decks, run gpt, analyze .gdf output, scan and optimize. This is the entry point: it routes to five modules (pipeline, numerics, troubleshooting, specialist solvers, worked cases), plus `gpt-perf` for -j sizing. Use when the user mentions GPT / General Particle Tracer, particle tracking, beam dynamics, .in decks, .gdf files, gdfa, emittance/envelope studies, or space-charge simulation.
 ---
 
 # GPT — particle-tracking simulations
@@ -16,7 +16,7 @@ needs instead of re-reading everything.
 
 | # | when | module |
 |---|---|---|
-| 1 | anything at all — deck syntax, running, reading output, scans | **pipeline**: [`gpt-input`](../gpt-input/SKILL.md) → [`gpt-run`](../gpt-run/SKILL.md) → [`gpt-analyze`](../gpt-analyze/SKILL.md) → [`gpt-scan`](../gpt-scan/SKILL.md); command detail in [`reference/`](reference/), vocabulary in [`CONTEXT.md`](CONTEXT.md), decks in [`templates/`](templates/) |
+| 1 | anything at all — deck syntax, running, reading output, scans | **pipeline**: [`gpt-input`](../gpt-input/SKILL.md) → [`gpt-run`](../gpt-run/SKILL.md) → [`gpt-analyze`](../gpt-analyze/SKILL.md) → [`gpt-scan`](../gpt-scan/SKILL.md); how many workers/cores a run deserves in [`gpt-perf`](../gpt-perf/SKILL.md); command detail in [`reference/`](reference/), vocabulary in [`CONTEXT.md`](CONTEXT.md), decks in [`templates/`](templates/) |
 | 2 | a number must be *trusted* to a tolerance; two runs disagree; choosing `accuracy`/`dtmax`/map spacing/space-charge mesh | [`gpt-numerics`](../gpt-numerics/SKILL.md) — the measured character of the solver |
 | 3 | gpt failed, warned, or "succeeded" with a suspicious answer | [`gpt-troubleshoot`](../gpt-troubleshoot/SKILL.md) — message → cause → fix, plus the silent failures |
 | 4 | coherent synchrotron radiation, shaped electrodes, high-current space charge | [`gpt-csr`](../gpt-csr/SKILL.md), [`gpt-bem`](../gpt-bem/SKILL.md), [`gpt-spacecharge`](../gpt-spacecharge/SKILL.md) |

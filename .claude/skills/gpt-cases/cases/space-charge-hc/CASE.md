@@ -68,12 +68,27 @@ manual (§4.8.1.4–4.8.1.8) discusses only qualitatively.
 A), `spacecharge3Dtree(0.5)`, and `spacecharge3D` at 2k particles. Agreement to 1 % proves the stage-1
 error is the mesh, not the model.
 
-**Stage 3 — the real lattice.** 6.7 MeV, 75 mA, 20k macroparticles, 4 matching quads + 48 quads at the
-42 cm period (`Quadrupole`, `Drift`, `Aperture`/`Rmax` for the 25 mm scanner aperture), σz=10 mm
-(0.1 βλ; derived — the paper's longitudinal parameters are not usable), ε from [1]. Compare rms
-envelope at the 9 scanners (10 %, the paper's own simulation scatter), η, and ε growth at μ=1.5. Then
-re-run at the best and worst stage-1 mesh settings: the envelope shift *is* the propagated solver
-error, and it is the deliverable that lets a reader say "good to X % for this machine".
+**Stage 3 — the periodic FODO benchmark (built and validated).** `decks/sc3_fodo.in`: 6.7 MeV,
+75 mA protons, symmetric FODO, G = 10 T/m, Lq = 0.10 m, period 0.84 m, 12 quads = 6 periods
+(5.04 m), 20 k macroparticles, zero-current tune 61.85 deg/period. The launch is the *matched*
+solution of the 3-D-ellipsoid rms envelope equations (`scripts/envelope.py`): sx = 2.0312 mm,
+alphax = -1.8767, sy = 1.3302 mm, alphay = +0.8180, eps = 2.93/3.23 mm mrad, sigz = 12 mm,
+Qtot = 7.53e-11 C, div (gamma-beta/m) = +0.1596/-0.1788. Matched-beam tunes 57.68/57.84 deg
+=> **eta = 0.933/0.935** (weak-to-moderate SC at LEDA emittances).
+
+| measurement | value |
+|---|---|
+| tracked vs envelope, 49 frames, 6 periods | mean abs dsigma/sigma 5.2 % (x), 2.0 % (y); max 11.2 / 3.8 % |
+| rms emittance over 6 periods | ex 2.928 -> 3.071 mm mrad (+4.9 %), ey 3.228 -> 3.307 (+2.5 %) |
+| mesh convergence, 1 period, 5000 p | nb 32 vs 48: dsigma_x 0.0007 %, deps_x 0.035 % |
+| boundary condition | BoundaryOpen vs Dirichlet at 5 sigma: dsigma_x 0.018 %, deps_x 0.025 % |
+| mismatch 1.5, 6 periods | eps growth +26.8 % (x), +8.1 % (y); matched 4.9 % / 2.5 % |
+| option probes | MeshBoxXYmax clips correctly (-3.0 % at 4 mm); BeamScale/SolverAcc no effect; none abort |
+| wall time (20 k, 6 periods) | nb 32: 136 s, nb 48: 308 s, mismatch: 129 s |
+
+`G = 10 T/m` is exact to 0.2 % (centroid transfer matrix M11 = -1.0879 vs -1.0872 predicted);
+single-particle tracking through the quads is numerically unusable (see SKILL-FEEDBACK 17).
+Limitations: 6 periods only, no 25 mm apertures, symmetric rather than split tunes, no pipe.
 
 ## 4. Capability questions this case settles
 
@@ -108,7 +123,9 @@ error, and it is the deliverable that lets a reader say "good to X % for this ma
 - **Granularity** (disorder-induced heating, Boersch): only `spacecharge3Dtree`/`spacecharge3D`, and only at a few thousand macroparticles, where statistical noise swamps a true 3-D non-uniform beam.
 - **True 3-D low-N beams**: the input distribution is the dominant uncertainty even with 2.8×10⁶ macroparticles and a 65×65×129 grid [1] — do not read solver error out of a halo-profile mismatch.
 - **Round-pipe image charges, wakes, RF buckets**: no exact round boundary; the 6.7 MeV channel is a coasting transport with no cavities, and the micro-bunches debunch over the ~11 m channel.
-- **Strong space charge in the 6.7 MeV channel**: η≈0.8 there; claim strong-SC validation only from stages 0–1 and the injector analysis.
+- **Strong space charge in the 6.7 MeV channel**: the LEDA-derived estimate is η≈0.8, and the
+  symmetric benchmark lattice measures η = 0.93 at the same emittances; claim strong-SC validation
+  only from stages 0–1 and the injector analysis.
 
 ## 6. References
 

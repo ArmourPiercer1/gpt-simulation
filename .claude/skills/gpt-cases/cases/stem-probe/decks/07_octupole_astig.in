@@ -1,0 +1,44 @@
+# stem-probe stage 7 -- octupole in an ASTIGMATIC beam (T8).
+# A single quadrupole upstream makes the beam elliptical at the octupole.  The
+# octupole's 4-fold A3 then leaks into the 2-fold C3; rolling the quadrupole by
+# 45 deg rotates the astigmatism azimuth and must flip the sign of that C3.
+#   gpt -o 05.gdf 05_octupole_astig.in Go=0            # round-beam control
+#   gpt -o 05.gdf 05_octupole_astig.in Go=3 roll=0
+#   gpt -o 05.gdf 05_octupole_astig.in Go=3 roll=45/deg
+if( !defined(Eo) )    Eo=200e3 ;
+if( !defined(nps) )   nps=4000 ;
+if( !defined(I) )     I=4100 ;
+if( !defined(r0) )    r0=1e-3 ;
+if( !defined(amax) )  amax=2e-3 ;
+if( !defined(O) )     O=5e5 ;           # octupole gradient [T/m^3]
+if( !defined(Lo) )    Lo=0.008 ;
+if( !defined(zo) )    zo=0.296 ;
+if( !defined(Go) )    Go=3.0 ;          # quadrupole gradient [T/m]
+if( !defined(Lq) )    Lq=0.02 ;
+if( !defined(zq) )    zq=0.26 ;
+if( !defined(roll) )  roll=0 ;          # quadrupole roll [rad]
+if( !defined(dz) )    dz=0.0005 ;
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", nps, me, qe, 0 ) ;
+setrxydist( "beam","u", r0/2, r0 ) ;
+setphidist( "beam","u", 0, 2*pi ) ;
+setGBrxydist( "beam","u", amax*GB0/2, amax*GB0 ) ;
+setGBphidist( "beam","u", 0, 2*pi ) ;
+setGdist( "beam","d", G0 ) ;
+setzdist( "beam","d", 0 ) ;
+quadrupole( "wcs","zZ", zq, roll, Lq, Go ) ;
+bmultipole( "wcs","z", zo, Lo, 0,0,50, 0,0,50, 0,0,50, O,0,50 ) ;
+solenoid( "wcs","z", 0.30, 0.005, I ) ;
+screen( "wcs","I", 0.3045 ) ;
+screen( "wcs","I", 0.3055 ) ;
+screen( "wcs","I", 0.3065 ) ;
+screen( "wcs","I", 0.3075 ) ;
+screen( "wcs","I", 0.3085 ) ;
+screen( "wcs","I", 0.3095 ) ;
+screen( "wcs","I", 0.3105 ) ;
+screen( "wcs","I", 0.3115 ) ;
+screen( "wcs","I", 0.3125 ) ;
+aberrations( 3, "MinR2", 0.99 ) ;
+accuracy( 5 ) ;
+zminmax( "wcs","I", -0.001, 0.5 ) ;

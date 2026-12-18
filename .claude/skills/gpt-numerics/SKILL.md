@@ -25,6 +25,9 @@ mistakes are silent**: the run exits 0 and the number is wrong.
 3. **`dtmax` is the only defence against a step jumping a thin element.** A 1 T, 10 mm slab
    at z = 1 m: default accuracy takes 13 steps (max dt = 7.3 m of flight), reports rc = 0,
    empty stderr, x = 0.000000 m — the right answer with `dtmax = 1e-12` is 0.3818 m.
+   Write it as a **statement with `=`** (`dtmax = 1e-12 ;`); the manual's table shorthand
+   `dtmax 150` does not parse. `dtmax` is otherwise a pure cost knob: 1/5/20 σ_z/c gave a
+   bit-identical answer in 619/132/51 s.
 4. **A discontinuity shows up as a warning, not an error.** Hard-edge elements print
    `gpt: Percentage of failed timesteps: 47.8%` and cost 1.6–2.2× the derivatives. Grep that
    line in every run script; >20 % means the step control is fighting the field.

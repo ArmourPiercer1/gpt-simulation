@@ -76,3 +76,69 @@ Two real element facts worth documenting instead:
 * The 4.7 mrad / 70 pm probe needs `C3 = 5 mm`, i.e. ~10⁴ better than a loop; the case
   should state which targets are analytic checks of a formula and which are machine checks.
 * Diffraction is not in GPT at all, so any target with `0.61λ/α` must say "add it by hand".
+
+## 7. Measured in the T6/T8/T9 round (append; machine-neutral)
+
+Format: **symptom → measured number → sentence to insert in the skill.**
+
+### 7.1 Aberration-fit cost (put in `gpt-analyze` / `gpt-run` timing tables)
+* symptom: a 4000-particle deck with `aberrations(5)` and 5 screens looks hung at >50 s.
+  measured: same deck, 200 particles, one screen: no fit 0.19 s, order 3 **1.8 s**, order 4
+  **5.6 s**, order 5 **26 s**; 5 screens → 52 s. → *"Choose the lowest order that contains the
+  coefficient you need: A2 order 2, C3/A3 order 3. A 5th-order fit is a paper tool, never a scan
+  loop."*
+* symptom: you expect a multipole to be the expensive element. measured: `tout`-only decks 0.11 s
+  (one `bmultipole`), 0.13 s (+`solenoid`), 0.14 s (two `bmultipole`s). → *"Cost is in
+  `aberrations`, not in the elements; multipoles are free."*
+
+### 7.2 Building a corrector cell (put in `gpt-input` / `gpt-cases`)
+* symptom: a two-hexapole cell gives `C3=0` no matter how strong `G` is. measured: a 4f
+  collimation telescope put a waist *inside* the pair, the beam was <100 µm at both hexapoles and
+  the fitted C3 stayed 0.00 up to G=1000. → *"The corrector must be illuminated: check the beam
+  radius at the hexapoles, not just the strength."*
+* symptom: the two-sextupole cell's `A2` is noisy and non-linear while `C3` is clean. measured:
+  antisymmetric pair: |C3| ∝ G^2.02, but the pair's A2 fits G^1.08 with ±20 % point-to-point
+  scatter; a *single* sextupole gives A2 ∝ G^0.98 to 1 %. → *"A2 is the difference of two large
+  kicks — calibrate the A∝G law on one hexapole, then verify only the C3∝G² law on the pair."*
+* measured (reusable convention): `sextupole` kicks with `B = G·(2xy, x²−y², 0)`, 2× the usual
+  convention; divide the fitted A2 by 2 before comparing with `3ηΨ₃ₛLf₀³`. `k = L/Bρ = 6.06`
+  per T/m² for L=10 mm at 200 kV.
+
+### 7.3 `aberrations` on a drift (the sharpest trap of this round; `gpt-analyze`)
+* symptom: `R²=1.0000`, errors ~1e-8, but the coefficients do not mean anything.
+  measured: a **drift-only** (no lens, virtual image) deck with *no multipoles at all* reports
+  `C3 = z/4` and `A3 = z/12`; the same point-source cell read through a narrow vs a wide angular
+  annulus differs **2×** in A2 at G=100 while R² stays 1.0. → *"Never quote an absolute aberration
+  coefficient from a virtual-image (drift-only) cell. A pure drift already fabricates C3=z/4 and
+  A3=z/12. Ratios at fixed geometry are still valid; metres are not."*
+
+### 7.4 `aberrations` with astigmatism (put in `gpt-analyze`)
+* symptom: an octupole in a quadrupole-induced astigmatic beam does not change the fitted `C3`.
+  measured: with Go=2 or 4 (roll 0 or 45°), the order-3 fit **drops C3 as insignificant** at every
+  plane with R²>0.99, `Astigr` jumps to ≈±1×10⁵ m and alternates sign across focus, R² falls
+  0.9994→0.994; the surviving A3 *does* change with roll (−12844 vs −6517 m). → *"Once a line
+  focus is present the order-3 basis (C3, A3, Astig, coma) is degenerate: the octupole/astigmatism
+  coupling lands in `Astigr`, not `C3`. Measure the azimuthal dependence of the spot directly."*
+
+### 7.5 Current / transmission measurements (`gpt-input`, `gpt-troubleshoot`)
+* symptom: `aperture("wcs","z",z,R)` removes nothing — 40000/40000 particles pass a radius that
+  should keep ≤16 %. measured: `aperture` (and `rmax`, `zminmax`) are **end-of-step user
+  functions**, not elements; with free steps a particle that crosses the plane between two
+  accepted steps is never tested. → *"An aperture needs a step bound (`dtmax`); `gpt -v` reporting
+  '0 local, 0 global elements' is the giveaway that it is not an element."*
+* symptom: the documented step bound does not parse. measured: the bound is a **statement with
+  `=`**: `dtmax = 1e-12 ;` runs (rc 0, valid gdf); `dtmax 1e-12 ;` and `dtmax(1e-12)` both give
+  `gpt: file.in(40): Error: syntax error`, although `UserManual-part1` prints `dtmax 150` in its
+  parameter table. → *"Write `dtmax = value ;` — the manual's `dtmax 150` row is an errata."*
+* measured rule once `dtmax` is correct: the aperture is tested at the step end nearest the plane,
+  so the step length βc·dtmax must be well below the aperture radius;
+  `dtmax ≈ min(gap, radius)/(βc)` — ~1e-12 s for a 0.2 mm radius at 200 keV.
+* measured distribution trap: `setrxydist("u",0,d)` produces a **ring at radius d/2** (all 40000
+  particles at exactly r=d/2, std 0), not a disk; `setxdist/setydist("u",center,width)` is uniform
+  on [c−w/2, c+w/2] (a filled square). → *"For a filled source use the x/y form; the r-form is a
+  ring."*
+* measured, aperture-free alternative (the recommended one): count the particles inside a radius
+  on the screen. Verified: n/N = 0.20310/0.05080/0.01275 for cone half-angle 1/2/4 mrad and
+  0.28273/0.07093/0.01777 for source side 0.5/1/2 mm, each within 0.5 % of πRp²/(4α²z²) and
+  πRp²/d² → exponents −1.997 and −1.996. → *"Measure acceptance by counting rays; it is exact and
+  needs no end-of-step hook."*

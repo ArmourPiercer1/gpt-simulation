@@ -1,0 +1,21 @@
+# Test B: is the prescribed CL column dynamically consistent?
+# Start from the CL fill and let it evolve in the beam's own field.  Nothing is
+# injected; every particle should transit in one CL transit time T_em, with the
+# flux I(z) = sum q v_z through planes z = const equal to I_CL everywhere.
+# Nstd = 2.404 and the 3.0 mm square come from mkcl.py (see 04-cl-field.in);
+# measured: I = 2.17 A against 2.187 A prescribed (-0.8 %), no virtual cathode.
+gap  = 0.15e-3 ;
+Vgap = 70 ;
+T_em = 9.0685e-11 ;          # 3d/v_a at 70 V, 0.15 mm
+if(!defined(nzb))   nzb   = 40 ;
+if(!defined(gfile)) gfile = "cl_fill.gdf" ;
+setfile("beam",gfile) ;
+erect("wcs","z",gap/2, 0.03,0.03,gap, -Vgap/gap) ;
+spacecharge3Dmesh("Cathode","MeshNbunch",32,32,nzb,"MeshBoxSize",2.404,"MeshBoxAccuracy",1e9) ;
+zminmax("wcs","I", -1e-6, 4*gap) ;
+screen("wcs","I", gap) ;
+screen("wcs","I", -1e-6) ;
+accuracy(5) ;
+dtmax = 1e-13 ;
+tout(0.25*T_em, 1.25*T_em, 0.125*T_em) ;
+tmax = 1.3*T_em ;

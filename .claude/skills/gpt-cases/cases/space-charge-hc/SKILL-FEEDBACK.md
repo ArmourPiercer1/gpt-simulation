@@ -53,10 +53,13 @@ Each item is backed by a measurement in `work/space-charge-hc/REPORT.md`.
     Dirichlet 2-3 at 32 lines/5 sigma; **100** at 64 lines/20 sigma, and that cell is the
     only one that is less accurate than its coarser neighbour. Rule: `grep -c "No
     convergence" stderr` and throw the run away if non-zero. Prefer `BoundaryOpen`.
-11. **Poisson solver stalls with mostly-empty boxes.** Decks with zero-charge probe rings,
-    a 0.2 mm-radius cigar, or `MeshBoxXYmax` either took > 20x longer or aborted (exit 1)
-    after endless "No convergence". Anyone who wants the *exterior* field (r > a) must
-    expect this; the workaround is undocumented.
+11. **Poisson solver stalls with *degenerate* boxes, not with `MeshBoxXYmax`.** Zero-charge
+    probe rings and a 0.2 mm-radius cigar took > 20x longer or aborted (exit 1) after endless
+    "No convergence". `MeshBoxXYmax` itself is fine: measured on a matched FODO beam,
+    `MeshBoxXYmax 0.008` (just outside 5 sigma_x) shifts sigma_x by +0.04 %, and
+    `MeshBoxXYmax 0.004` (inside the beam) by -3.0 % -- it clips the box correctly and does not
+    abort (exit 0, 18 stage-3 runs, 0 "No convergence"). Ordinary option passing to `spacecharge3Dmesh`
+    is not a failure mode.
 12. **`setrmacrodist(set,"u",rmacro,0)` is mandatory** for `spacecharge3Dtree`,
     `spacecharge3D` and `spacecharge2Dline`: without it GPT dies with "Particle radii must
     be identical and positive" / "plummer radius must be positive". Two of the three
@@ -74,3 +77,65 @@ Each item is backed by a measurement in `work/space-charge-hc/REPORT.md`.
 15. With 20 k macroparticles the *statistical* floor of the field at r = 0.9a is ~0.5-2 %,
     so mesh-convergence studies below that need more particles or fixed seeds (GPT has no
     `setseed` documented; same-seed particle sets are not reproducible across runs).
+
+## D. Stage-3 additions (periodic FODO benchmark, 6.7 MeV / 75 mA)
+
+16. **`addxdiv` / `addydiv` take *gamma-beta per metre*, not an angle per metre.** Manual eq.
+    4.20 is `gamma-beta_x,new = gamma-beta_x,old + div*(x - xc)`. The matched correlation is
+    therefore `div = -gamma*beta*alpha/beta = -gamma*beta*alpha*eps/sigma^2`, e.g. +0.1596 for
+    `alpha_x = -1.877`, `eps_x = 2.93e-6`, `sigma_x = 2.03 mm`, `gamma*beta = 0.1197`.
+    Writing the textbook `div = -alpha/beta` (rad/m) -- which an earlier deck in this case did --
+    makes the initial correlation emittance ~1/(gamma*beta)^2 ~ 21x too large and is enough to
+    blow the beam up. Symptom: a matched launch that "breathes" from the very first frame in a
+    way no SC model reproduces.
+
+17. **Do not calibrate a lattice with single-particle (`setstartpar`) tracking.** One particle
+    through the quads acquires spurious kicks that depend on `gamma` chaotically (apparent
+    reflection and `G`-dependence that no hard-edge model explains), and the 1-particle GDF block
+    contains **two** rows (a reference plus the particle), so moment code silently mixes them.
+    Calibrate with a many-particle **centroid** instead: 1000 particles with `<x> = 1 mm`,
+    `sigma = 10 um`, read `<x>(s)`, `<x'>(s)`, fit the transfer matrix. That test gives
+    `M11 = -1.0879` vs `-1.0872` for the hard-edge model -- 0.2 % -- and is reproducible.
+    A covariance fit of a 3-D SC run against a 2-D envelope is *not* a calibration: it biased
+    `G_eff` by 5 % here.
+
+18. **`quadrupole` sign convention and defaults.** `quadrupole("wcs","z",zpos,L,G)` is
+    **hard-edge** unless `b1` is given (the `b1` argument is the fringe/Enge switch), and `zpos`
+    is the **centre**. `G > 0` focuses **x** in the decks shipped here; the manual tutorial's
+    "positive G focuses y" is the electron convention and misleads proton decks. Verify with a
+    centroid kick before trusting a lattice polarity.
+
+19. **The three "option aborts" (`MeshBoxXYmax`, `BeamScale`, `SolverAcc`) do not abort in
+    `spacecharge3Dmesh`.** All three run to completion (exit 0) and have measurable effects:
+    `MeshBoxXYmax 0.004` -> -3.0 % in sigma_x (correct clipping), `MeshBoxXYmax 0.008` -> +0.04 %,
+    `BeamScale 0.1 10` -> < 1e-4 (the bunch aspect ratio ~5.9 is already inside the range),
+    `SolverAcc 1e-6` -> -6e-5 (the default is already converged). The only failure found is a
+    **syntax error**: any option passed to `spacecharge3D()` (point-to-point) is rejected with
+    `gpt: Error: Syntax: spacecharge3D(["[Single|Mixed|Double]Precision"])`. Document the option
+    table per solver, because this is the likely origin of the "aborts on every deck" folklore.
+
+20. **Passing `MeshBoxAccuracy` is not the same as omitting it, and a non-positive value is
+    expensive.** On the 49-frame FODO deck the same physics ran 13 s with the option omitted
+    (default 0.3) and > 90 s at 500 particles with `MeshBoxAccuracy,0`; with `MeshBoxAccuracy,-1`
+    a 2000-particle run did not finish in 12 min. Omit the option when you want the default --
+    don't pass `-1` as a placeholder. With 49 output frames the per-solve cost is multiplied by
+    49, so "1 s per solve" advice must be read as per-frame, not per-run.
+
+21. **The 3-D ellipsoid envelope coefficient is 20 % weaker than the coasting 2-D one.** For a
+    uniformly filled ellipsoid `sigma_i = a_i/sqrt(5)`, so the rms envelope term is
+    `2 K f_i N_i / (5 (sigma_x + sigma_y))` (f ~ 0.96-0.97, N the depolarisation factors), not
+    `2K/(a b)` with `a = 2 sigma`. Using the 2-D form (or `a = 2 sigma` in the KV form)
+    overestimates the SC defocusing and produces a "matched" launch that is visibly mismatched.
+    Provide the ellipsoid form in the reference next to the KV one.
+
+22. **Weak SC at LEDA emittances is a fact, not a bug.** A symmetric FODO at 61.85 deg/period
+    with `eps = 2.93/3.23 mm mrad` at 75 mA has matched tunes 57.7/57.8 deg, i.e. eta = 0.93.
+    The strong-SC regime (eta ~ 0.5) needs ~0.1-0.2 mm mrad at this current. A case that claims
+    "strong space charge" at mm-mrad emittances is claiming the wrong thing; the benchmark value
+    is in the *method* (matched launch + per-period envelope comparison), not in eta.
+
+23. **A finite bunch length limits how well any 2-D-like envelope model can match tracking.**
+    `c = 26.8 mm` against `Lq = 100 mm` and `L = 840 mm` gives a bounded +-10 % x-plane
+    breathing and a few-% rms-emittance oscillation that does not grow over 6 periods
+    (period-6 sigma = 2.0317 mm vs 2.0311 mm at launch). Do not "fix" this by re-tuning the
+    launch: it is slice-dependent 3-D SC, and the honest statement is "5 % mean, 11 % max".

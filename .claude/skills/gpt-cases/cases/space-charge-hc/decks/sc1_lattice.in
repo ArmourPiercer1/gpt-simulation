@@ -1,4 +1,6 @@
-# stage 3: 2-period FODO slice matched to the 94.4 deg/period periodic Twiss.
+# SUPERSEDED by sc3_fodo.in (see REPORT.md 5). Kept for history: this slice used the 2-D
+# coasting envelope coefficient and a rad/m addxdiv, both wrong; its run blew up (eps x100).
+# stage 3 (old): 2-period FODO slice matched to the 94.4 deg/period periodic Twiss.
 # quadrupole('wcs','z',zc,L,G): zc is the element CENTRE, G>0 focuses x.
 if( !defined(nps) )  nps = 10000 ;
 if( !defined(nb) )   nb  = 48 ;

@@ -7,7 +7,7 @@
 ```
 gpt [-v] [-j nCPU] [-o out.gdf] in.in [var=value ...]
 ```
-- `-o out.gdf` write GDF output (else stdout); `-v` per-step progress to stderr; `-j nCPU` cores (default: all); `-s` spin tracking.
+- `-o out.gdf` write GDF output (else stdout); `-v` per-step progress to stderr; `-j nCPU` worker threads for the whole run (default: every core; `-j 1` leaves a core 55–65 % idle, `-j > 1` is *slower* below ~5 000 particles — see [`gpt-perf`](../../gpt-perf/SKILL.md)); `-s` spin tracking.
 - `var=value` overrides a deck variable (e.g. `gamma=100`); names are **positional**, with no leading dash (`-phi0=…` → `gpt: Error: Invalid commandline option`); strings need escaped quotes.
 - The value must be a **plain number** (or quoted string): `phi=45/deg` is rejected with `Invalid commandline option` — pass radians, `phi=0.785398`. **An override only survives if the deck does not overwrite it.** Command-line variables are defined *before* the deck runs, so an unconditional `Va = 1.0 ;` silently replaces `gpt deck.in Va=5` — measured: `Va` stays 1.0, exit 0, no warning, and a 20-point sweep produces 20 identical runs. Guard every knob (`if(!defined(Va)) Va = 1.0 ;`) and confirm the override landed with `outputvalue("Va_used", Va)` in the first run. The same silence covers a name the deck never uses at all.
 - **Licensing** is build-dependent: some installations need `GPTLICENSE` (env var or `GPTLICENSE=N` arg), others run without it. Don't gate work on the variable — run a one-particle, one-step deck and let `gpt` answer. Never print a license value.

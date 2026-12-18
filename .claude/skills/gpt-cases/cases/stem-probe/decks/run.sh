@@ -24,8 +24,28 @@ for D in 0 1e-3 2e-3; do
 done
 echo "== stage3 ray th=1e-5"; timeout 900 gpt -o r0.gdf 05_ray_focus.in th=1e-5 t0=1.4700e-9 t1=1.4800e-9 dt=5e-16
 echo "== stage3 ray th=5e-3"; timeout 900 gpt -o r1.gdf 05_ray_focus.in th=5e-3 t0=1.4700e-9 t1=1.4800e-9 dt=2e-15
-# stage 4: octupole (see REPORT.md: only the O=0 plane was reached in budget)
-#   gpt -o o0.gdf 04_octupole.in O=0
+# stage 4: octupole in a round beam (T7)
+echo "== stage4 octupole"; timeout 900 gpt -o o5e5.gdf 04_octupole.in O=5e5
+# stage 6: hexapole scaling (T6).  Exponents only -- this is a drift-only cell,
+# whose ABSOLUTE coefficients are not physical (REPORT.md 4a).
+for G in 100 300 1000; do
+  echo "== stage6 hexapole pair G=$G"; timeout 600 gpt -o hex$G.gdf 06_hexapole.in G=$G sgn=-1
+done
+echo "== stage6 single-hexapole A2 control G=300"; timeout 600 gpt -o hex1.gdf 06_hexapole.in G=300 sgn=0
+# stage 7: octupole in an astigmatic beam (T8) -- negative result, REPORT.md 4b
+echo "== stage7 round-beam control"; timeout 900 gpt -o ast0.gdf 07_octupole_astig.in Go=0
+echo "== stage7 astig roll=0";        timeout 900 gpt -o ast1.gdf 07_octupole_astig.in Go=2
+echo "== stage7 astig roll=45deg";    timeout 900 gpt -o ast2.gdf 07_octupole_astig.in Go=2 roll=0.7853981634
+# stage 8: probe current (T9) -- acceptance counted on the screen, no aperture
+for T in 1e-3 2e-3 4e-3; do
+  echo "== stage8 current alpha(cone)=$T"; timeout 600 gpt -o t9a_$T.gdf 08_current.in mode=1 th=$T
+done
+for D in 0.5e-3 1e-3 2e-3; do
+  echo "== stage8 current source d=$D"; timeout 600 gpt -o t9d_$D.gdf 08_current.in mode=2 d=$D
+done
+echo "== stage8 acceptance (Rp=0.15 mm)"
+for T in 1e-3 2e-3 4e-3; do ${PYTHON:-python3} analyze_current.py t9a_$T.gdf 0.15e-3; done
+for D in 0.5e-3 1e-3 2e-3; do ${PYTHON:-python3} analyze_current.py t9d_$D.gdf 0.15e-3; done
 cat <<'TXT'
 
 Extract with easygdf (the aberration coefficients are children of each

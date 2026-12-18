@@ -84,5 +84,4 @@ gdfa -o cut.gdf run.gdf time numpar
 gpt -o a.gdf deck.in ; gpt -o b.gdf deck.in accuracy=8 dtmax=1e-13
 ```
 
-_Related: [`gpt-numerics`](../gpt-numerics/SKILL.md) for the quantitative laws behind items 4–7,
-[`gpt-run`](../gpt-run/SKILL.md) for run mechanics, [`gpt-input`](../gpt-input/SKILL.md) for syntax._
+_Related: [`gpt-numerics`](../gpt-numerics/SKILL.md) for the laws behind items 4–7, [`gpt-run`](../gpt-run/SKILL.md) for run mechanics, [`gpt-input`](../gpt-input/SKILL.md) for syntax._

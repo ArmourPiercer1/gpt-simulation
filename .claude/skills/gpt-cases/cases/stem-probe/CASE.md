@@ -100,7 +100,28 @@ other amplitudes get dummy nonzero Enge coefficients `Bb1/Gb1/Hb1`), `aperture(E
 - **Specimen physics.** Channeling, thermal diffuse scattering, incoherent broadening, secondary electrons, and the true atomic-scale current distribution are outside the model.
 - **Space charge** at pA probe currents is irrelevant here; the `spacecharge*` family should stay off.
 
-## 6. References
+## 6. Measured status of the targets
+
+Updated after the run that produced [`REPORT.md`](REPORT.md); "PASS" means the *falsifiable
+criterion* of §2 was met by a measurement, not that the machine anchor was reproduced.
+
+| # | status | where |
+|---|---|---|
+| T1 | physics PASS, sign convention FAILS | REPORT §1–§2 |
+| T2 | exponent PASS, C3/f FAILS (10⁴×) | REPORT §1 |
+| T3 | formula PASS, anchor unreachable | REPORT §3 |
+| T4 | PARTIAL (C5 sign/scale, crossover not observable) | REPORT §1 |
+| T5 | PASS as a ratio | REPORT §1 |
+| T6 | **PASS** on both laws: C3<0 at every G>0, \|C3\|∝G^2.02±0.05, single-hexapole A2∝G^0.98±0.01; the pair's own A2 is a ±20 % difference of two large kicks, so \|C3\|/A2² is strength-independent only via the measured linear A2 law | REPORT §4a, deck `06_hexapole.in` |
+| T7 | PARTIAL: A3 measurable, grows as O^0.82 not O | REPORT §1 |
+| T8 | **FAILS**: adding quadrupole astigmatism makes the order-3 fit drop C3 as insignificant (it moves into `Astigr`); no 45° sign flip is resolvable | REPORT §4b |
+| T9 | **PASS**: acceptance counted on the rays (no aperture) — n/N ∝ α^−1.997 and ∝ d^−1.996, both exactly the geometric π Rp²/(4α²z²) and π Rp²/d², hence I_p ∝ α²d² to 0.2 % | REPORT §4c |
+
+Consequences for §3's modelling plan: the *drift-only* hexapole cell must not be used for
+absolute coefficients (§4a of REPORT), and any transmission/current measurement should count
+particles on the screen rather than trust `aperture` (§4c).
+
+## 7. References
 
 1. Nankai University shared-instrument platform, JEM-ARM200F spec table (Cs = 0.5 cm; corrected C3 ≤ ±5 µm, A2/B2 ≤ 100 nm, S3/A3 ≤ ±3 µm, 0.33 eV, 1 nA in 0.136 nm, STEM 0.0707 nm). http://less.nankai.edu.cn/equipment/content/480
 2. JEOL, JEM-ARM200F NEOARM product page (cold FEG + ASCOR, 200/30 kV). https://th.jeol.com/products/scientific/tem/JEM-ARM200F_NEOARM.php

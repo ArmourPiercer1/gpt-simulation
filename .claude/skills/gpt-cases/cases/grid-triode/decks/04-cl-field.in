@@ -1,0 +1,28 @@
+# Test A: is the CL field profile reproduced?
+# Load the exact 1-D Child-Langmuir column (see mkcl.py) and read fEz at the
+# particles after one 10^15 s step, i.e. the field of the prescribed density.
+#
+# THE RECIPE (measured, see REPORT.md 1.1-1.2):
+#   * "Cathode" itself pins a Dirichlet plane at z = 0 and truncates at z < 0;
+#     the FAR plane sits at  mean_z + Nstd*sigma_z, so Nstd must be computed from
+#     the moments of the file actually loaded:  Nstd = (d - mean_z)/sigma_z.
+#     A uniform 0..d fill gives sqrt(12)/2 = 1.732; the truncated CL fill used
+#     here (sampled from 1 um) gives 2.404 -- with 1.732 the far plane lands at
+#     120 um, 30 um short of the anode, and 450 of 4000 particles fall outside
+#     the solved region (they read exactly the applied -V/d).
+#   * MeshBoxAccuracy = 1e9 disables the enlargement that otherwise overrides
+#     MeshBoxSize ("MeshBoxAccuracy",0 is IGNORED, the default 0.3 acts).
+# Transverse: a uniform square of half-width a with 2a < Nstd*sigma_x, so that no
+# particle is outside the box; the areal density is then exactly Q/A.
+if(!defined(nzb))   nzb   = 40 ;
+if(!defined(boxs))  boxs  = 2.404 ;
+if(!defined(macc))  macc  = 1e9 ;
+if(!defined(gfile)) gfile = "cl_fill.gdf" ;
+gap  = 0.15e-3 ;
+Vgap = 70 ;
+setfile("beam",gfile) ;
+erect("wcs","z",gap/2, 0.03,0.03,gap, -Vgap/gap) ;
+spacecharge3Dmesh("Cathode","MeshNbunch",32,32,nzb,"MeshBoxSize",boxs,"MeshBoxAccuracy",macc) ;
+accuracy(5) ;
+tout(1e-15) ;
+tmax = 2e-15 ;

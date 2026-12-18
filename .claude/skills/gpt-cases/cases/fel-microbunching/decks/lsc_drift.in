@@ -1,34 +1,75 @@
-# T6: LSC energy modulation in a drift (no bends, no compression).
-#   Beam: 250 pC, sigma_z = 200 um, sigma_delta = 2e-5, r_b = 0.3 mm,
-#         ripple lambda = 50 um (alpha = 0.15) -> I_1 = 2 I0 b at k0.
-#   Expect (long-lambda LSC limit, r_b = 0.3 mm, lambda = 50 um): |Z| = 96 ohm/m.
-#   A purely reactive Z gives  d(delta)/ds = -(e/(gamma mc^2)) Z I_1  in quadrature:
-#   the energy modulation grows linearly while b stays constant.
-#   gpt -o lsc_drift.gdf lsc_drift.in nps=20000 Qtot=-250e-12
-if( !defined(nps)  ) nps  = 20000 ;
+# T6: LSC energy modulation in a drift (no bends, no compression) -- the mesh-convergence deck.
+#
+#   Beam: 250 pC, sigma_z = 200 um, sigma_delta = 2e-5, sigma_x = 0.3 mm,
+#         ripple lambda = 50 um (alpha = 0.15).
+#   Observable: the k0 Fourier component of the energy modulation,
+#       A_dG(s) = 2 |sum dG exp(i k z)| / N = e |Z| I(k) s / (mc^2),
+#   with the *modulation current amplitude* I(k) = I0 * b (NOT 2 I0 b):
+#   for I(z) = I0 (1 + alpha cos kz), b = alpha/2 and the k-component of the
+#   current is I0 alpha/2 = I0 b.  dG = Delta gamma (units of mc^2).
+#   A purely reactive Z grows A_dG linearly while b stays constant.
+#   Long-wavelength LSC estimate for r_b = 0.3 mm: |Z| = 96.5 ohm/m;
+#   full K1 form at k0: 100.2 ohm/m.  Measured converged value: 94 ohm/m.
+#
+#   Knobs (all optional; old command lines still run):
+#     nps, Qtot          particles, total charge
+#     nbt, nbz           mesh lines in x,y and in z  (nbz is THE z-resolution knob)
+#     box                MeshBoxSize in sigma (default 5)
+#     open=1             BoundaryOpen (exact free space); 0 = Dirichlet
+#     model=0 mesh       model=1 spacecharge3Dtree (mesh-free reference)
+#     lam, amp           ripple wavelength / relative amplitude
+#     sigx, sigz         transverse and longitudinal rms sizes
+#     lmax               drift length
+#     acc, dtf           tracking accuracy; dtmax = dtf*sigma_z/c
+#     nfac               DEPRECATED, ignored (kept so old run lines still parse)
+#
+#   Production (converged) run, 280 s:
+#     gpt -o runs/lsc_drift.gdf decks/lsc_drift.in nps=10000 nbz=192
+#   Convergence point at 1/2 the cost (Z 5 % low): nbz=128, 130 s.
+#   The z-mesh must resolve the *modulation wavelength*: ~10 cells per lambda
+#   at the exit, i.e. nbz >= 5*sigma_z/(lambda/10) = 200 for 5-sigma boxes.
+if( !defined(nps)  ) nps  = 10000 ;
 if( !defined(Qtot) ) Qtot = -250e-12 ;
-if( !defined(nfac) ) nfac = 1 ;
+if( !defined(nbt)  ) nbt  = 24 ;
+if( !defined(nbz)  ) nbz  = 192 ;
+if( !defined(box)  ) box  = 5 ;
+if( !defined(open) ) open = 1 ;
+if( !defined(model)) model = 0 ;
+if( !defined(lam)  ) lam  = 50e-6 ;
+if( !defined(amp)  ) amp  = 0.15 ;
+if( !defined(sigx) ) sigx = 0.3e-3 ;
+if( !defined(sigz) ) sigz = 200e-6 ;
+if( !defined(lmax) ) lmax = 0.4 ;
+if( !defined(acc)  ) acc  = 4 ;
+if( !defined(dtf)  ) dtf  = 20 ;
+if( !defined(nfac) ) nfac = 1 ;            # ignored; backwards compatibility only
 
-spacecharge3Dmesh( "MeshNfac",nfac ) ;
+if( model == 0 && open == 1 )
+  spacecharge3Dmesh( "MeshNbunch",nbt,nbt,nbz, "MeshBoxSize",box, "BoundaryOpen" ) ;
+if( model == 0 && open == 0 )
+  spacecharge3Dmesh( "MeshNbunch",nbt,nbt,nbz, "MeshBoxSize",box ) ;
+if( model == 1 )
+  spacecharge3Dtree( 0.1 ) ;
 
-gamma = 489 ; gammabeta = sqrt(gamma^2-1) ;
-sigma_s = 200e-6 ; sigx = 0.3e-3 ; epsn = 1e-6 ;
+gamma = 489 ; epsn = 1e-6 ;
 
 setparticles( "beam", nps, me, qe, Qtot ) ;
+setrmacrodist( "beam", "u", 0.25e-3, 0 ) ;
 setxdist( "beam", "g", 0, sigx, 5, 5 ) ;
 setydist( "beam", "g", 0, sigx, 5, 5 ) ;
-setzdist( "beam", "g", 0, sigma_s, 5, 5 ) ;
-addzoscillation( "beam", 0.15, 2*pi/50e-6 ) ;
+setzdist( "beam", "g", 0, sigz, 5, 5 ) ;
+addzoscillation( "beam", amp, 2*pi/lam ) ;
 setGdist(  "beam", "g", gamma, 2e-5*gamma, 5, 5 ) ;
 setGBxdist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;
 setGBydist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;
 
-zminmax( "wcs","I", -1, 5 ) ;
-accuracy( 6 ) ;
+zminmax( "wcs","I", -1, lmax+1 ) ;
+accuracy( acc ) ;
+dtmax = dtf*sigz/c ;
 writedG() ;
-outputvalue( "k0", 2*pi/50e-6 ) ;
+outputvalue( "lam_used", lam ) ;
 
 screen( "wcs","I", 0.0 ) ;
-screen( "wcs","I", 0.2 ) ;
-screen( "wcs","I", 2.2 ) ;
-screen( "wcs","I", 4.2 ) ;
+screen( "wcs","I", 0.1 ) ;
+screen( "wcs","I", 0.25 ) ;
+screen( "wcs","I", lmax ) ;

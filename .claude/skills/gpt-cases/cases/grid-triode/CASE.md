@@ -36,8 +36,8 @@ device.
 
 | # | target | relation | tolerance |
 |---|---|---|---|
-| 1 | planar-diode CL current | J = 2.334×10⁻⁶ V^{3/2}/d² A m⁻²; 70 V, 1.5×10⁻⁴ m → 6.1 A cm⁻² → **3.0 A** over 0.50 cm² | 2 % |
-| 2 | anode current at 70 V drive | I = T·I_CL, T = 0.80–0.85 → 2.4–2.6 A vs **2.5 A** measured [5] | 10 % |
+| 1 | planar-diode **field** of a prescribed CL column | E_CL = −(4V/3d)(z/d)^{1/3}; GPT reproduces it to ≤ 10 % for z ≥ 40 µm and ∫E_z dz = −V to 0.5 %. *Not* a current prediction — I_CL is an input | 10 % for z ≥ 40 µm, ∫ 0.5 % |
+| 2 | anode current at 70 V drive | I = T·I_CL, T = 0.80–0.85 → 2.4–2.6 A vs **2.5 A** measured [5]. *Arithmetic only*: GPT cannot predict I_CL (no self-consistent emitter; `spacecharge3Dmesh` takes no electrode voltage) | 10 % |
 | 3 | the 250 V point | CL ceiling is **24 A**, [1] publishes 6.23 A: CL-only overpredicts 3.8×, the gun is **emission-limited** | factor 3.8 shown, not hidden |
 | 4 | geometric transmission | T = 1 − 2a/p (round wires); coverage 0.15–0.20 → T = 0.80–0.85, from tracking hits on wires | 5 % rel. |
 | 5 | μ from geometry | μ ≡ ∂V_a/∂V_g at constant I_a; anode field reaches the cathode as 1/μ; must follow (d_ga/d_gk)^{4/3} over a 4-point sweep | 20 % |

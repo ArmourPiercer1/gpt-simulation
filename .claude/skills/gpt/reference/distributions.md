@@ -31,7 +31,8 @@ Truncation is applied as `[center − left·σ, center + right·σ]`, so `("g",0
 
 `setxdist`, `setydist`, `setzdist`, `setrxydist` (cylindrical radius), `setphidist` (azimuth, usually `"u",0,2*pi`), `setellipse` (uniform ellipsoid). Convolve/perturb with `addzdist`, `addzoscillation(set,alpha,kz)` (microbunching).
 
-**Uniform disk idiom:** `setrxydist("beam","u",R/2,R); setphidist("beam","u",0,2*pi);` — a Cyl `"u"` launches ∝ radius so the xy-plane comes out uniform.
+**Uniform disk idiom:** `setrxydist("beam","u",R/2,R); setphidist("beam","u",0,2*pi);` — a Cyl `"u"` launches ∝ radius so the xy-plane comes out uniform. **Trap:** the radial coordinate is signed and then folded, so `center = 0` gives a **ring** at `width/2` (measured: 40000 particles at exactly r = d/2, σ = 0), not a disk — the centre must be half the width. For a filled *square* use `setxdist`/`setydist("u",center,width)`, which is uniform on `[c−w/2, c+w/2]`.
+**`addxdiv`/`addydiv(set,pos,div)` take γβ per metre, not rad/m** (manual eq. 4.20: `γβ_x += div·(x−xc)`); a matched beam needs `div = −γβ·α·ε/σ²`.
 
 ## Momentum setters (§4.2.3)
 

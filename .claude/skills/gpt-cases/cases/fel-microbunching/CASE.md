@@ -56,12 +56,25 @@ not 10³ — the huge published LCLS/FLASH gains are at λ ≲ 10 µm and after 
 `b` at ≥ 4 screens inside the chicane so Γ comes from a straight-line fit of `ln b` vs `s`, not
 from two points.
 
+### Status after the verification run (details in `REPORT.md`)
+
+| # | measured | verdict |
+|---|---|---|
+| T1 | R56 = +20.355 mm (GPT) vs −21.9 mm formula | formula 6.6 % off; GPT 0.3 % from the exact trace — pass (the formula is the outlier) |
+| T2 | C = 3.32, I_peak = 584 A (histogram) / 496 A (Gaussian) | −17 % vs C = 4; equals 1/(1+hR56_meas) exactly |
+| T3 | R16 = +2.16 mm (b1 = 2/gap), 0.135 mm (no fringe) | **fail** at the recommended fringe; geometry OK |
+| T4 | ρ-exponent −0.757/−0.744, ratios 6.5 %/5.2 % | **pass** (10 %) |
+| T5 | dG mean −0.315, 97 % negative, +0.047 head overshoot | pass qualitatively |
+| T6 | \|Z_LSC\| = 94 Ω/m (converged; 93 mesh-free; 9.4 at 48 z-lines) | **pass** (2 % vs 96, 6 % vs 100); needs ≈10 cells/λ |
+| T7 | G = 1.176 (band 1.176–1.373), Γ = 0.081 m⁻¹ | 2.4× below "2–5"; CSR not LSC; phase-limited (§5) |
+| T8 | compressed G = 1.000/1.187/0.542/0.382 at 0/0.25/1/2 nC (4 nC not run); uncompressed G = 1.000/0.995/0.896/0.302 at 0/0.25/1/4 nC; T566 = −30.3 mm | **pass** as a collectivity test (systematic in Q, ≫ noise); the Q = 0 "control" is not b = const, and the collective term changes sign — no 2–5 gain at any charge |
+
 ## 3. GPT modelling plan
 
 Elements: `setparticles`/`setzdist`/`setGdist`/`addzdiv` (chirp) + `addzoscillation` (ripple) [13];
 four alternating `rectmagnet("wcs","z",…,B,dl,b1,b2)` [14]; optional `csr1d("NoCoulomb")` **or**
 `spacecharge3Dmesh`, never both [15]; `writedG`; `tout`; `screen`. Keep `accuracy(6)`,
-`dtmax = σ_z/c`, 20 000 particles, |R56|-measurement run at Q = 0.
+`dtmax = σ_z/c` (both verified not to matter, REPORT §8), 20 000 particles, |R56|-measurement run at Q = 0.
 
 **Stage 0 — reduced deck (the milestone, ~11 m of beamline, 20 000 particles, minutes).**
 (a) *One number first*: `setparticles(2000,me,qe,0)`, `setzdist "d"`, `setGdist "u",γ0,±1 %`,

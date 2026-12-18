@@ -1,3 +1,7 @@
+# SUPERSEDED -- kept for the record.  This deck's spacecharge3Dmesh line has no
+# explicit box, so MeshBoxAccuracy (default 0.3) puts the grounded far plane
+# ~1 mm past the cathode instead of on the anode; the fields it produced are not
+# 1-D CL fields.  See 04-cl-field.in / 05-cl-evolve.in and REPORT.md 1.1.
 # S0: planar Child-Langmuir diode, 0.50 cm^2 cathode, gap d = 0.15 mm.
 # GPT has no self-consistent emitter: we launch a steady stream of charge Qb
 # over one CL transit time and ask whether the beam's own space charge

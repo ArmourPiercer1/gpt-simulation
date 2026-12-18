@@ -1,0 +1,120 @@
+# --- GPT 3-D space-charge study: periodic FODO benchmark (space-charge-hc case, stage 3) ---
+# 6.7 MeV, 75 mA proton bunch (LEDA-like), 6 periods of a 0.84 m FODO doublet.
+# usage: gpt -o out.gdf sc3_fodo.in nps=20000 nb=32 box=5 bnd=0 macc=-1 mism=1.0
+#   (macc=-1 means "omit MeshBoxAccuracy"; the deck only passes it when macc >= 0)
+#   bnd=1 BoundaryOpen (free space), bnd=0 Dirichlet (5-sigma box); they differ by 0.02 %
+#   at 5 sigma (measured), so the production 6-period runs use bnd=0 for cost/reproducibility.
+#   Do NOT pass a negative macc: omit the option instead (see SKILL-FEEDBACK 20).
+#   mism = pure beta-mismatch of the launch (positions *mism, slopes /mism; eps, alpha fixed)
+#   opt  = 0 none, 1 MeshBoxXYmax, 2 BeamScale, 3 SolverAcc  (option probes, none abort)
+# Matched launch from scripts/envelope.py --design (ellipsoid SC coefficient, G_eff=G=10).
+if( !defined(nps) )  nps  = 20000 ;
+if( !defined(nb) )   nb   = 32 ;
+if( !defined(box) )  box  = 5 ;
+if( !defined(macc) ) macc = -1 ;
+if( !defined(bnd) )  bnd  = 1 ;
+if( !defined(acc) )  acc  = 4 ;
+if( !defined(mism) ) mism = 1.0 ;
+if( !defined(opt) )  opt  = 0 ;
+
+sx     = 2.031197e-3 ;   # [m] matched rms x
+sy     = 1.330220e-3 ;   # [m] matched rms y
+alphax = -1.876687 ;
+alphay =  0.818021 ;
+epsx   = 2.93e-6 ;       # [m rad] rms, unnormalised
+epsy   = 3.23e-6 ;
+sigz   = 12.0e-3 ;       # [m] rms bunch length -> 26.83 mm semi-axis
+Qtot   = 7.529633e-11 ;  # [C] 75 mA at beta*c, 26.83 mm semi-axis
+G      = 10.0 ;          # [T/m] nominal quadrupole gradient
+gmb    = 0.119718680 ;   # beta*gamma
+
+setparticles( "beam", nps, mp, -qe, Qtot ) ;
+setellipse( "beam", sqrt(5)*sx*mism, sqrt(5)*sy*mism, sqrt(5)*sigz ) ;
+setGBxdist( "beam", "g", 0, gmb*epsx/(sx*mism), 4, 4 ) ;
+setGBydist( "beam", "g", 0, gmb*epsy/(sy*mism), 4, 4 ) ;
+setGBzdist( "beam", "g", gmb, 1e-4, 4, 4 ) ;
+addxdiv( "beam", 0, -gmb*alphax*epsx/(sx*mism)^2 ) ;
+addydiv( "beam", 0, -gmb*alphay*epsy/(sy*mism)^2 ) ;
+
+# 12 quadrupoles: F (focuses x) at 0.05+0.84k, D at 0.47+0.84k, |G|=10 T/m, L=0.10 m
+
+quadrupole( "wcs", "z", 0.0500, 0.100,  G ) ;
+quadrupole( "wcs", "z", 0.4700, 0.100, -G ) ;
+quadrupole( "wcs", "z", 0.8900, 0.100,  G ) ;
+quadrupole( "wcs", "z", 1.3100, 0.100, -G ) ;
+quadrupole( "wcs", "z", 1.7300, 0.100,  G ) ;
+quadrupole( "wcs", "z", 2.1500, 0.100, -G ) ;
+quadrupole( "wcs", "z", 2.5700, 0.100,  G ) ;
+quadrupole( "wcs", "z", 2.9900, 0.100, -G ) ;
+quadrupole( "wcs", "z", 3.4100, 0.100,  G ) ;
+quadrupole( "wcs", "z", 3.8300, 0.100, -G ) ;
+quadrupole( "wcs", "z", 4.2500, 0.100,  G ) ;
+quadrupole( "wcs", "z", 4.6700, 0.100, -G ) ;
+
+if( opt == 1 ) {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box, "BoundaryOpen", "MeshBoxXYmax", 0.008 ) ;
+} else if( opt == 2 ) {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box, "BoundaryOpen", "BeamScale", 0.1, 10 ) ;
+} else if( opt == 3 ) {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box, "BoundaryOpen", "SolverAcc", 1e-6 ) ;
+} else if( bnd == 1 && macc >= 0 ) {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box, "MeshBoxAccuracy", macc, "BoundaryOpen" ) ;
+} else if( bnd == 1 ) {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box, "BoundaryOpen" ) ;
+} else if( macc >= 0 ) {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box, "MeshBoxAccuracy", macc ) ;
+} else {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box ) ;
+}
+accuracy( acc ) ;
+
+# output every L/8 = 0.0000000029 s, 49 frames = 6 periods
+tout( 0.0000000e+00 ) ;
+tout( 2.9464350e-09 ) ;
+tout( 5.8928699e-09 ) ;
+tout( 8.8393049e-09 ) ;
+tout( 1.1785740e-08 ) ;
+tout( 1.4732175e-08 ) ;
+tout( 1.7678610e-08 ) ;
+tout( 2.0625045e-08 ) ;
+tout( 2.3571480e-08 ) ;
+tout( 2.6517915e-08 ) ;
+tout( 2.9464350e-08 ) ;
+tout( 3.2410785e-08 ) ;
+tout( 3.5357220e-08 ) ;
+tout( 3.8303654e-08 ) ;
+tout( 4.1250089e-08 ) ;
+tout( 4.4196524e-08 ) ;
+tout( 4.7142959e-08 ) ;
+tout( 5.0089394e-08 ) ;
+tout( 5.3035829e-08 ) ;
+tout( 5.5982264e-08 ) ;
+tout( 5.8928699e-08 ) ;
+tout( 6.1875134e-08 ) ;
+tout( 6.4821569e-08 ) ;
+tout( 6.7768004e-08 ) ;
+tout( 7.0714439e-08 ) ;
+tout( 7.3660874e-08 ) ;
+tout( 7.6607309e-08 ) ;
+tout( 7.9553744e-08 ) ;
+tout( 8.2500179e-08 ) ;
+tout( 8.5446614e-08 ) ;
+tout( 8.8393049e-08 ) ;
+tout( 9.1339484e-08 ) ;
+tout( 9.4285919e-08 ) ;
+tout( 9.7232354e-08 ) ;
+tout( 1.0017879e-07 ) ;
+tout( 1.0312522e-07 ) ;
+tout( 1.0607166e-07 ) ;
+tout( 1.0901809e-07 ) ;
+tout( 1.1196453e-07 ) ;
+tout( 1.1491096e-07 ) ;
+tout( 1.1785740e-07 ) ;
+tout( 1.2080383e-07 ) ;
+tout( 1.2375027e-07 ) ;
+tout( 1.2669670e-07 ) ;
+tout( 1.2964314e-07 ) ;
+tout( 1.3258957e-07 ) ;
+tout( 1.3553601e-07 ) ;
+tout( 1.3848244e-07 ) ;
+tout( 1.4142888e-07 ) ;

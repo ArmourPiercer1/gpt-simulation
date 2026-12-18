@@ -1,0 +1,47 @@
+# stem-probe stage 8 -- probe-current scaling (T9), aperture-free.
+#
+# I_p = B * (source area) * (acceptance solid angle)  =>  I_p ~ alpha^2 d^2.
+# GPT has neither a current nor a calibrated aperture, so the acceptance is read
+# off the rays: run one of these decks, then count the particles landing inside a
+# chosen radius Rp on the screen --
+#     gpt -o t9_d1e-3.gdf 08_current.in mode=2 d=1e-3
+#     python3 analyze_current.py t9_d1e-3.gdf 0.15e-3
+#
+# Why not `aperture`: it is an END-OF-STEP user function, not an element, so it
+# needs a step bound to sample a plane at all -- and the bound must be written
+# with an `=`:
+#     dtmax = 1e-12 ;        # works
+#     dtmax 1e-12 ;          # "Error: syntax error" -- the manual's own table
+#                            # (UserManual-part1 "dtmax 150") is an errata
+# Even with a working dtmax the aperture applies to the step end nearest the
+# plane, so the step length must be well below the aperture radius; here that
+# would be ~1e-12 s for a 0.2 mm step at 200 keV.  Counting on the screen is
+# exact and needs none of this.
+#
+# Distributions: `setxdist/setydist("u",center,width)` is UNIFORM in [c-w/2,c+w/2]
+# (a filled square), while `setrxydist("u",0,d)` is a RING at radius d/2, not a
+# disk -- use the x/y form for a filled source.
+if( !defined(Eo) )    Eo=200e3 ;
+if( !defined(nps) )   nps=40000 ;
+if( !defined(mode) )  mode=1 ;
+if( !defined(d) )     d=1e-3 ;          # source square side [m]   (mode 2)
+if( !defined(th) )    th=1e-3 ;         # cone half-angle [rad]    (mode 1)
+if( !defined(zs) )    zs=0.295 ;
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", nps, me, qe, 0 ) ;
+if( mode == 1 ) {
+  # point source, filled square cone of half-angle th
+  setxdist( "beam","d", 0 ) ; setydist( "beam","d", 0 ) ;
+  setGBxdist( "beam","u", 0, 2*th*GB0 ) ;
+  setGBydist( "beam","u", 0, 2*th*GB0 ) ;
+} else {
+  # filled square source of side d, paraxial
+  setxdist( "beam","u", 0, d ) ; setydist( "beam","u", 0, d ) ;
+  setGBxdist( "beam","d", 0 ) ; setGBydist( "beam","d", 0 ) ;
+}
+setGdist( "beam","d", G0 ) ;
+setzdist( "beam","d", 0 ) ;
+screen( "wcs","I", zs ) ;
+accuracy( 3 ) ;
+zminmax( "wcs","I", -0.001, 0.5 ) ;

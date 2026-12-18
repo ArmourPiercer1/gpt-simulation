@@ -22,6 +22,11 @@ aberrations(order, ["name",value], …) ;
 - **The fit, not the tracking, is the expensive part.** 200 particles, one screen: no fit 0.19 s, order 3 **1.8 s**, order 4 **5.6 s**, order 5 **26 s**, order 5 with five screens **52 s** — the cost tracks the coefficient count (33/87/201). Fit the lowest order that answers the question and expect minutes at order 5; a timeout here is a slow run, not a hang.
 - The table goes to **stderr** (`gpt … 2>fit.txt`); `gpt` writes nothing to stdout. A fit with too few particles silently drops terms — 201 coefficients need ≥1000 particles.
 - `sextupole`'s field is 2× the analytic convention: halve a fitted `A2` before comparing with a `3ηΨ₃ₛLf₀³` estimate.
+- **Never quote absolute coefficients from a virtual-image (drift-only) cell.** A pure drift with no multipole at all reports `C3 = z/4` and `A3 = z/12`, with R² = 1.0000 and ~1e-8 errors; the same point-source cell read through a narrow vs a wide angular annulus differs 2× in `A2` at fixed hexapole strength. Ratios at fixed geometry survive; metres do not.
+- **A corrector must be illuminated.** A two-hexapole cell whose 4f telescope puts a waist *inside* the pair (beam < 100 µm at both hexapoles) fits `C3 = 0.00` up to G = 1000 — a null result, not a broken law. Check the beam radius at each multipole.
+- **Multipole scaling laws (measured, antisymmetric pair of 10 mm sextupoles):** `|C3| ∝ G^2.02` (target ±15 %), while the pair's `A2` fits `G^1.08` with ±20 % scatter — `A2` is the difference of two large kicks. Calibrate `A2 ∝ G` on a **single** hexapole (0.98 to 1 %), then verify only `C3 ∝ G²` on the pair.
+- **Astigmatism makes the order-3 basis degenerate.** With a line focus present, an octupole's effect does not land in `C3`: the fit *drops* C3 as insignificant at every plane (R² > 0.99), `Astigr` jumps to ≈±1e5 m and alternates sign across focus, R² falls 0.9994 → 0.994, while the surviving `A3` does react to the octupole roll. Measure the azimuthal dependence of the spot instead of trusting a C3 column.
+- **An octupole has no standalone element**: use `bmultipole` with only `O` set. `O` in T/m³; a measurable `A3` needs `O ≳ 3e5`; `bmultipole` errors `b1 must be positive` if the amplitude is non-zero and `b1 = 0`. Multipoles themselves are cheap (0.11–0.14 s per `tout`-only deck) — the fit is what costs.
 
 ## Key named options
 
