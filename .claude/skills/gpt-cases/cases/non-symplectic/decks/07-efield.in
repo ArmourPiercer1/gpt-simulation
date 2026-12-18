@@ -1,0 +1,33 @@
+# Stage 3c -- the only way to actually SHIFT the energy in this build: a uniform
+# decelerating field over the foil thickness,
+#     erect(ECS,a,b,L,E)   uniform Ez inside the box |x|<a/2, |y|<b/2, |z|<L/2
+# gives dK = q*E*L with E = 4400 V / 10 um = 4.4e8 V/m for an electron.
+#
+# It reproduces the MEAN loss of 10 um Al to the digit, and nothing else:
+#   * no energy straggling (stdG stays 0: a delta-function in energy stays delta)
+#   * no thickness dependence of the loss (no ln(E) Bethe term)
+#   * no coupling to the scattering, so no correlation between energy lost and
+#     angle scattered -- which is exactly what a real foil produces
+#   * a hard-edged 4.4 GV/m field is not a material model; it is a lumped kick.
+#
+# Run:  gpt -o ef.gdf 07-efield.in
+
+if(!defined(N))   N    = 20001 ;
+if(!defined(K0))  K0   = 100e6 ;
+if(!defined(loss)) loss = 4400 ;        # wanted mean loss [eV]
+if(!defined(tfoil)) tfoil = 10e-6 ;     # foil thickness [m]
+
+G0   = 1 + abs(qe)*K0/(me*c^2) ;
+Edec = loss/tfoil ;                     # [V/m], decelerating for an electron
+
+setparticles("beam",N,me,qe,0) ;
+setzdist("beam","d",0) ;
+setGdist("beam","d",G0) ;
+
+screen("wcs","I",0.09) ;
+erect("wcs","z",0.1, 1e-2, 1e-2, tfoil, Edec) ;
+screen("wcs","I",0.11) ;
+
+accuracy(6) ;
+dtmax = 1e-12 ;
+tmax  = 0.6e-9 ;

@@ -25,7 +25,7 @@ set<coord>dist("beam", "<code>", <params...>) ;  # one call per phase-space proj
 
 Truncation is applied as `[center − left·σ, center + right·σ]`, so `("g",0,5e-4,4,4)` is ±4σ and `("g",0,5e-4,10,10)` is effectively untruncated. The parameter count is fixed: three arguments give `Error: Gaussian distribution: "g",center,sigma,left,right`, and a **negative** span makes GPT spin (`Error: Too many iterations in iiGaussian`, repeated once per particle). For a radial distribution keep `left < center/σ` so no radius goes negative.
 
-**Sampling modifiers** (prefix on the code): default = low-noise **Hammersley** (quasi-random, low emittance noise); `~` = pseudo-random; `randomize;` forces a fresh sequence each run. Prefer default Hammersley for reproducible, low-noise beams.
+**Sampling modifiers** (prefix on the code): default = **Hammersley**, a low-discrepancy set with **no shot noise** (emittance error −3.7 % at N = 100, −0.3 % at N = 1000; every coordinate is correlated with every other); `~` = pseudo-random, but the **same** sequence on every run (bit-identical) until `randomize(seed)`; `*` = randomize the order of the set. Hammersley is the right default for a clean, reproducible envelope study — it is the wrong choice whenever shot noise *is* the physics (N_macro ≈ N_real: a cold uniform bunch tracked with `spacecharge3D` grows 60 % less emittance on Hammersley than on `~`, and its FFT has no white-noise floor). See [`gpt-numerics`](../../gpt-numerics/references/randomness.md) for the measurements and the ensemble recipe.
 
 ## Position setters (§4.2.2)
 

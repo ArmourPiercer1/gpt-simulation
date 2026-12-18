@@ -1,0 +1,14 @@
+# stage 2b: 6.7 MeV coasting beam, spacecharge2Dline.  Lambda = I/(beta c).
+#   I = 0.51 A  <->  lambda = 1.43e-8 C/m  (the linear density of the stage-0 bunch)
+if( !defined(nps) ) nps = 4000 ;
+gammabeta = 0.11973 ;
+Ibeam = 0.51 ;
+rad = 5.0e-3 ;
+setparticles( "beam", nps, mp, -qe, Ibeam ) ;   # Qtot = current [A] for 2Dline
+setrxydist( "beam", "u", rad/2, rad ) ;
+setphidist( "beam", "u", 0, 2*pi ) ;
+setzdist(  "beam", "u", 0, 20e-3 ) ;
+setGBzdist( "beam", "d", gammabeta ) ;
+spacecharge2Dline() ;
+setrmacrodist( "beam", "u", 0.25e-3, 0 ) ;
+accuracy(9) ; tout( 0.1e-9 ) ;

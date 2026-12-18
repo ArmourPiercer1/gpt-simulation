@@ -1,0 +1,21 @@
+# stem-probe stage 3b -- single-ray focus finder: the absolute Cc/C3 yardstick.
+# One particle launched at angle th; tout around the focus; r_min(z) gives the
+# crossing.  Cc = -dz_f/d(delta) ; C3 sign from d z_f / d alpha^2 (<0 => C3>0).
+#   gpt -o 05.gdf 05_ray_focus.in th=2e-3 t0=1.47e-9 t1=1.48e-9 dt=2e-15
+if( !defined(Eo) )    Eo    = 200e3 ;
+if( !defined(I) )     I     = 4100 ;
+if( !defined(Rcoil) ) Rcoil = 0.005 ;
+if( !defined(zlens) ) zlens = 0.30 ;
+if( !defined(th) )    th    = 2e-3 ;    # launch angle [rad], x-z plane
+if( !defined(t0) )    t0    = 1.470e-9 ;
+if( !defined(t1) )    t1    = 1.480e-9 ;
+if( !defined(dt) )    dt    = 2e-15 ;
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", 1, me, qe, 0 ) ;
+setxdist("beam","d",0) ; setydist("beam","d",0) ; setzdist("beam","d",0) ;
+setGBxdist("beam","d", GB0*th ) ; setGBydist("beam","d", 0 ) ;
+setGdist("beam","d", G0 ) ;
+solenoid( "wcs","z", zlens, Rcoil, I ) ;
+tout( t0, t1, dt, "wcs" ) ;
+accuracy( 8 ) ;

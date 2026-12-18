@@ -31,6 +31,16 @@ Verified minimal example (sphere at 1 V): on-axis `fEz` reproduces the analytic 
 
 Turns a visualization mesh into a near-equilateral solver mesh. Run **once per electrode**; list neighbouring electrodes as trailing args for local refinement where they nearly touch. `-s angle` = max smooth angle (default 20; sharper edges are "creases"). Pair a low `writeSTL` angle with a higher `-s`, e.g. `writeSTL(...,5)` + `BEMmesh -s 10`.
 
+**A flat electrode face is not refined — and nothing warns you.** `BEMmesh` honours the STL as given: a
+planar slab written as a box keeps **two triangles per face**, and the resulting field is then wrong by
+a factor 2–4 *silently*. Measured on a grid/anode cell (5 kV across 0.64 mm, 12 184 triangles,
+`BEMsolve -j 4` = 5 min 27 s): `E_z` = −2.0 MV/m below the grid against an applied −0.50, −6.4 against
+−10.0 above, and `∫E_z dz` over the gap = **3.5 kV against 5.07 kV applied** — every field number in
+the run is off by ~30 % before tracking starts. `-s`/`-l` cannot fix it: `BEMmesh` refuses to refine a
+flat face, and the obvious cure (`aarect` → subdivide → extrude) is rejected as `Unsupported mesh topology`.
+Build plane electrodes from an **array of small boxes** (or a `scattermesh` slab) so the faces carry
+triangles, then gate the solve on `/∫E·dz = applied voltage/` along a field line before you use it.
+
 ## 3. BEMsolve — solve surface charges
 
 ```

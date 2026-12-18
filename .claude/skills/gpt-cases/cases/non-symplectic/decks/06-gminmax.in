@@ -1,0 +1,38 @@
+# Stage 3b -- can GPT represent the 4.4 keV mean energy loss of the foil?
+#
+# No Bethe-Bloch, Vavilov, energy-straggling or "energy loss along a material"
+# element exists in this build.  The only energy-related removal is
+#     gminmax(ECS,L,Gmin,Gmax)     remove unless Gmin <= gamma <= Gmax
+# which is a hard window on gamma and carries NO energy shift: a particle that
+# survives keeps its gamma exactly.  The beam is monoenergetic, so a window placed
+# 4.4 keV below G0 does not "slow the beam down", it deletes the whole beam.
+#
+# Run:  gpt -o gl.gdf 06-gminmax.in                 -> 0 survivors (the beam vanishes)
+#       gpt -o gl_ok.gdf 06-gminmax.in band=0       -> 100 % survivors, avgG unchanged
+
+if(!defined(N))   N    = 20001 ;
+if(!defined(K0))  K0   = 100e6 ;
+if(!defined(loss)) loss = 4400 ;        # the loss we would like to represent [eV]
+if(!defined(band)) band = 1 ;           # 1 = window at G0-4.4keV, 0 = wide open
+
+G0    = 1 + abs(qe)*K0/(me*c^2) ;
+dG    = loss*abs(qe)/(me*c^2) ;         # 4.4 keV expressed in gamma
+# To make the survivors LOOK 4.4 keV cooler with a window, the window has to sit
+# below G0: [G0-2dG, G0-0.5dG].  Nothing is in it, so the whole beam is deleted.
+# band=1: that window.  band=0: a wide-open control window [G0-1, G0+1].
+Gmin  = G0 - band*2.0*dG - (1-band)*1.0 ;
+Gmax  = G0 - band*0.5*dG + (1-band)*1.0 ;
+
+outputvalue("G0",G0) ;
+outputvalue("dG",dG) ;
+
+setparticles("beam",N,me,qe,0) ;
+setzdist("beam","d",0) ;
+setGdist("beam","d",G0) ;
+
+screen("wcs","I",0.09) ;
+gminmax("wcs","z",0.1, 1e-3, Gmin, Gmax) ;
+screen("wcs","I",0.11) ;
+
+accuracy(6) ;
+tmax = 0.6e-9 ;

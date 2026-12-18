@@ -1,0 +1,61 @@
+# Stage 3 -- 10 um foil: multiple Coulomb scattering + mean energy loss.
+#
+# GPT has NO multiple-scattering element.  The only built-in way to hand a
+# particle a continuous, Gaussian-distributed angular kick is
+#     scatterbitmap(ECS,name,file.bmp,xres,yres)
+# which rejection-samples a grey bitmap over (kick_x, kick_y) in units of
+# gamma*beta and ADDS the sampled kick, keeping gamma fixed (source: scatterbitmap.c:
+# GBnew[0] += (xrand-0.5*xpels)*xres ; GBz re-solved from G).  The bitmap therefore
+# only has to carry the SHAPE; xres carries the Highland scale:
+#     xres = gamma*beta*theta0 / SIGPIX,  SIGPIX = 60 px (the bitmap's sigma)
+#
+# Energy loss: no Bethe-Bloch / Vavilov / energy-straggling element exists.
+# Gminmax only REMOVES particles (gamma untouched) so it cannot shift the mean
+# energy at all; a uniform decelerating field can, but see 06-gminmax.in and 07-efield.in.
+# Putting such a field element ON TOP of the scatterplate makes the
+# adaptive stepper crawl (1001 particles: 91 s vs 0.5 s for 20k without it), so
+# the two effects are demonstrated separately and never couple.
+#
+# Highland: theta0 = (13.6 MeV/(beta c p)) z sqrt(x/X0) [1+0.038 ln(x/X0)]
+#   10 um Al (X0 = 8.897 cm) at 100 MeV -> 0.94 mrad ; 10 um Cu (1.436 cm) -> 2.6 mrad
+#
+# Run:  gpt -o al.gdf 05-foil.in
+#       gpt -o cu.gdf 05-foil.in X0=1.436e-2
+#       gpt -o al200.gdf 05-foil.in K0=200e6
+
+if(!defined(N))     N     = 20001 ;
+if(!defined(K0))    K0    = 100e6 ;        # kinetic energy [eV]
+if(!defined(X0))    X0    = 8.897e-2 ;     # Al radiation length [m]  (Cu: 1.436e-2)
+if(!defined(SIGPIX)) SIGPIX = 60 ;         # sigma of mcs_gauss.bmp in pixels
+if(!defined(sigz))  sigz  = 1e-3 ;         # bunch length [m]
+if(!defined(dG))    dG    = 1e-3 ;         # 0.25 % energy spread, so nemizrms is real
+
+sigx  = 100e-6 ;
+emit  = 1.0e-6 ;
+tfoil = 10e-6 ;                            # foil thickness [m]
+G0    = 1 + abs(qe)*K0/(me*c^2) ;
+GBP   = sqrt(G0^2-1) ;
+xX    = tfoil/X0 ;
+theta0 = (13.6e6*abs(qe)/(GBP*me*c^2)) * sqrt(xX) * (1+0.038*log(xX)) ;
+xres  = GBP*theta0/SIGPIX ;                # gamma*beta per bitmap pixel
+
+outputvalue("theta0",theta0) ;
+outputvalue("xres",xres) ;
+outputvalue("xres_over_sigGB",xres/(emit/sigx)) ;
+
+setparticles("beam",N,me,qe,0) ;
+setxdist("beam","g",0,sigx,5,5) ;
+setydist("beam","g",0,sigx,5,5) ;
+setzdist("beam","g",0,sigz,4,4) ;
+setGBxdist("beam","g",0,emit/sigx,5,5) ;
+setGBydist("beam","g",0,emit/sigx,5,5) ;
+setGdist("beam","g",G0,dG,4,4) ;
+
+screen("wcs","I",0.09) ;                              # before the foil
+scatterbitmap("wcs","I","mcs","mcs_gauss.bmp",xres,xres) ;  # material "mcs"
+scatterplate("wcs","z",0.1, 1e-2, 1e-2) scatter="mcs" ;
+screen("wcs","I",0.11) ;                              # after the foil
+
+accuracy(6) ;
+dtmax = 1e-11 ;        # keep the foil crossing in its own step (see 01-aperture.in)
+tmax  = 0.6e-9 ;

@@ -1,0 +1,47 @@
+# T4/T5 helper: one bend, identical incoming bunch, same bend angle theta,
+# two bend radii (rho and 2*rho => Lb and 2*Lb).  Tests  Re Z_CSR ~ rho^(-2/3)
+# through the steady-state energy loss per metre of bend.
+#   gpt -o t4_rho10.gdf t4_bend.in nps=20000 Qtot=-250e-12 rho=10.35
+#   gpt -o t4_rho20.gdf t4_bend.in nps=20000 Qtot=-250e-12 rho=20.70
+# csr1d already contains the Coulomb term: no spacecharge* element here.
+if( !defined(nps)  ) nps  = 20000 ;
+if( !defined(Qtot) ) Qtot = -250e-12 ;
+if( !defined(rho)  ) rho  = 10.35 ;
+if( !defined(fac)  ) fac  = 1 ;          # bend-length multiplier (same theta)
+
+csr1d( "NoCoulomb" ) ;
+
+gamma = 489 ; gammabeta = sqrt(gamma^2-1) ; beta = sqrt(1-1/gamma^2) ;
+th      = 0.04830917874396135 ;        # same bend angle for both radii
+Lb      = fac*th*rho ;                 # 0.5 m at rho = 10.35, 1.0 m at rho = 20.70
+sigma_s = 60e-6 ;                      # post-compression bunch length (case value)
+sigx    = 0.3e-3 ; epsn = 1e-6 ;
+BfieldA = gammabeta*me*c/( abs(qe)*rho ) ;
+
+setparticles( "beam", nps, me, qe, Qtot ) ;
+setxdist( "beam", "g", 0, sigx, 5, 5 ) ;
+setydist( "beam", "g", 0, sigx, 5, 5 ) ;
+setzdist( "beam", "g", 0, sigma_s, 5, 5 ) ;
+setGdist(  "beam", "g", gamma, 2e-5*gamma, 5, 5 ) ;
+setGBxdist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;
+setGBydist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;
+setextrapolate( "beam", -10e-3/c ) ;
+
+Bfield = BfieldA ;
+gap = 5e-3 ; d1 = 0 ; b1 = 2/gap ; b2 = 0 ;
+rectmagnet( "wcs","z", Lb/2, 10, Lb, Bfield, d1,b1,b2 ) ;
+
+zminmax( "wcs","I", -1, 2*Lb+1 ) ;
+accuracy( 6 ) ;
+dtmax = Lb/c ;
+writedG() ;
+outputvalue( "theta", th ) ;
+outputvalue( "Lb_used", Lb ) ;
+outputvalue( "rho_used", rho ) ;
+
+screen( "wcs","I", 0.0 ) ;
+screen( "wcs","I", Lb/4 ) ;
+screen( "wcs","I", Lb/2 ) ;
+screen( "wcs","I", 3*Lb/4 ) ;
+screen( "wcs","I", Lb ) ;
+screen( "wcs","I", Lb+0.3 ) ;          # drift after the bend

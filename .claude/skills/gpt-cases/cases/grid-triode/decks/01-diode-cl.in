@@ -1,0 +1,33 @@
+# S0: planar Child-Langmuir diode, 0.50 cm^2 cathode, gap d = 0.15 mm.
+# GPT has no self-consistent emitter: we launch a steady stream of charge Qb
+# over one CL transit time and ask whether the beam's own space charge
+# re-establishes the CL field (E_z -> 0 at the cathode; transmission saturates).
+if(!defined(Vgap))  Vgap  = 70 ;
+if(!defined(N))     N     = 20000 ;
+if(!defined(Nfac))  Nfac  = 1.0 ;
+gap    = 0.15e-3 ;
+r_cath = 4e-3 ;
+area   = pi*r_cath^2 ;
+perv   = 2.334e-6*area/gap^2 ;
+I_cl   = perv*Vgap^1.5 ;
+vel_a  = sqrt(2*abs(qe)*Vgap/me) ;
+T_em   = 3*gap/vel_a ;
+Qb     = -Nfac*I_cl*T_em ;
+outputvalue("gap_v",gap) ; outputvalue("vel_a_v",vel_a) ;
+outputvalue("T_em_v",T_em) ; outputvalue("Q_v",Qb) ; outputvalue("Icl_v",I_cl) ;
+setparticles("beam",N,me,qe,Qb) ;
+setrxydist("beam","u",r_cath/2,r_cath) ;
+setphidist("beam","u",0,2*pi) ;
+setzdist("beam","u",1e-6,2e-6) ;
+settdist("beam","u",T_em/2,T_em) ;
+setGBzdist("beam","d",0) ;
+erect("wcs","z",gap/2, 0.03,0.03,gap, -Vgap/gap) ;
+spacecharge3Dmesh("Cathode") ;
+zminmax("wcs","I", -1e-6, 4*gap) ;
+screen("wcs","I", gap) ;
+screen("wcs","I", -1e-6) ;
+accuracy(5) ;
+dtmax = 1e-13 ;
+tout(1.0*T_em, 2.2*T_em, T_em/6) ;
+snapshot(0, 2.2*T_em, T_em/8) ;
+tmax  = 2.2*T_em ;

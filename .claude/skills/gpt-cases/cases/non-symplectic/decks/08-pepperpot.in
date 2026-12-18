@@ -1,0 +1,48 @@
+# Stage 4 -- pepper-pot: 33x33 holes, 150 um pitch, 20 or 50 um holes.
+#
+# Geometry: the mask sits AT the beam waist (z = 0), the screen is L2 = 1.269 m
+# downstream.  With the waist at the mask the local mean angle is zero, so each
+# hole images to itself (magnification M = 1) and the beamlet pattern is the mask
+# pattern convolved with the divergence at the mask:
+#     sigma_beamlet = sqrt( (d/(2*sqrt(3)))^2 + (sigma_x' * L2)^2 )
+#     separation    = p                                    (M = 1, not 8)
+# A mask 181 mm downstream of a point-like source would give M = 1+L2/L1 = 8, but
+# then sigma_x' = eps_n/(gamma*sigma_x(mask)) is 2.7x larger and sigma_x'*L2 goes
+# from 52 um to 700 um: the beamlets then overlap at 1.5 sigma instead of the
+# 4.6 sigma claimed by the brief.  The specified 181 mm + M = 8 + 4.6 sigma
+# combination is not achievable at eps_n = 4 um.mrad; see REPORT.md.
+#
+# Run:  gpt -o pp.gdf 08-pepperpot.in
+#       gpt -o pp50.gdf 08-pepperpot.in hole=50 maskfile="pp50_5p0um.bmp"
+#       gpt -o pp10.gdf 08-pepperpot.in pix=1e-5 maskfile="pp20_10p0um.bmp"
+
+if(!defined(N))        N       = 1500000 ;
+if(!defined(K0))       K0      = 100e6 ;
+if(!defined(emit))     emit    = 4.0e-6 ;        # normalised emittance [m.rad]
+if(!defined(sigx))     sigx    = 1000e-6 ;       # waist radius at the mask [m]
+if(!defined(L2))       L2      = 1.269 ;         # mask -> screen [m]
+if(!defined(pix))      pix     = 5e-6 ;          # mask pixel size [m]
+if(!defined(maskfile)) maskfile = "pp20_5p0um.bmp" ;
+
+G0    = 1 + abs(qe)*K0/(me*c^2) ;
+sigGB = emit/sigx ;                              # 8.0e-3 at sigma_x = 500 um
+sigxp = sigGB/sqrt(G0^2-1) ;                     # 4.07e-5 rad
+
+outputvalue("sigxp",sigxp) ;
+outputvalue("sigxpL2",sigxp*L2) ;
+outputvalue("emit_n",sqrt((G0^2-1))*sigx*sigxp) ;
+
+setparticles("beam",N,me,qe,0) ;
+setxdist("beam","g",0,sigx,4,4) ;
+setydist("beam","g",0,sigx,4,4) ;
+setzdist("beam","d",0) ;
+setGBxdist("beam","g",0,sigGB,4,4) ;
+setGBydist("beam","g",0,sigGB,4,4) ;
+setGdist("beam","d",G0) ;
+
+aperture("wcs","I",maskfile,pix,pix) ;           # the mask, in the waist plane
+screen("wcs","I",L2) ;                           # 1269 mm downstream
+
+accuracy(6) ;
+dtmax = 1e-10 ;    # 30 mm steps: enough for the aperture's end-of-step removal
+tmax  = 5e-9 ;

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.mplcache/
+.uvcache/
+.venv/
+*.gdf
+decks/bmps/*.bmp
+runs_ship/
+out/

@@ -1,0 +1,15 @@
+# Representation B demo: probe the BEM cell field and build the map.
+# Observer particles (q = 0) do not move; tout(0) writes the field at their
+# positions without any tracking.  One straight line along z at a given
+# impact parameter x0 is enough to get the cell lens kick integral.
+if(!defined(Vg)) Vg = 70 ;
+if(!defined(Va)) Va = 5070 ;
+if(!defined(x0)) x0 = 25e-6 ;
+if(!defined(n))  n  = 161 ;
+BEMcharges("wcs", "z", 0, "cell.gdf", "Oversample", 1, "Rplummer", 1e-7, "wires_r.stl", Vg, "cath.stl", 0, "anod.stl", Va) ;
+setparticles("obs", n, me, 0, 0) ;
+setstartline("wcs", n, x0, 0, -20e-6, 0, 0, 320e-6) ;
+accuracy(1) ;
+dtmax = 1e-15 ;
+tmax  = 1e-14 ;
+tout(0) ;

@@ -1,0 +1,34 @@
+# stem-probe stage 1 -- focus + C3/C5 of a single-loop solenoid.
+# One run = whole z-scan (many screens in one deck).  Read the coefficients at the
+# plane where the *complex* defocus sqrt(C1^2+(2*rot1100)^2) is minimised, NOT where
+# C1 alone is zero (see REPORT.md trap 1).
+#   gpt -o 01.gdf 01_focus.in I=4100
+#   gpt -o 01.gdf 01_focus.in I=4100 Rcoil=0.05 zlens=0.30
+if( !defined(Eo) )    Eo    = 200e3 ;   # [eV]
+if( !defined(I) )     I     = 4100 ;    # solenoid current [A]
+if( !defined(Rcoil) ) Rcoil = 0.005 ;   # coil radius [m]
+if( !defined(zlens) ) zlens = 0.30 ;    # lens centre [m]
+if( !defined(u) )     u     = 0.30 ;    # source-lens distance [m] (source at z=0)
+if( !defined(alpha) ) alpha = 5e-3 ;    # half-angle of the filled cone [rad]
+if( !defined(nps) )   nps   = 4000 ;
+if( !defined(z0) )    z0    = 0.3084 ;  # centre of the focus scan [m]
+if( !defined(dz) )    dz    = 0.0005 ;  # screen spacing [m]
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", nps, me, qe, 0 ) ;
+setxdist("beam","d",0) ; setydist("beam","d",0) ; setzdist("beam","d",0) ;
+setGBrxydist("beam","u", alpha*GB0/2, alpha*GB0 ) ;
+setGBphidist("beam","u", 0, 2*pi ) ;
+setGdist("beam","d", G0 ) ;
+solenoid( "wcs","z", zlens, Rcoil, I ) ;
+screen( "wcs","I", z0-4*dz ) ;
+screen( "wcs","I", z0-3*dz ) ;
+screen( "wcs","I", z0-2*dz ) ;
+screen( "wcs","I", z0-dz ) ;
+screen( "wcs","I", z0 ) ;
+screen( "wcs","I", z0+dz ) ;
+screen( "wcs","I", z0+2*dz ) ;
+screen( "wcs","I", z0+3*dz ) ;
+screen( "wcs","I", z0+4*dz ) ;
+aberrations( 5, "MinR2", 0.99 ) ;
+accuracy( 6 ) ;

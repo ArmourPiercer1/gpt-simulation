@@ -1,0 +1,81 @@
+# stage 3: 2-period FODO slice matched to the 94.4 deg/period periodic Twiss.
+# quadrupole('wcs','z',zc,L,G): zc is the element CENTRE, G>0 focuses x.
+if( !defined(nps) )  nps = 10000 ;
+if( !defined(nb) )   nb  = 48 ;
+if( !defined(box) )  box = 5 ;
+if( !defined(macc))  macc = 0 ;
+if( !defined(dflt))  dflt = 0 ;      # 1 = GPT out-of-the-box mesh settings
+gmb  = 0.11973 ;                       # gamma*beta
+epsx = 2.9300e-06 ; epsy = 3.2300e-06 ;         # unnormalised rms emittance [m rad]
+bet0 = 0.55657 ; alph0 = 2.56244 ;        # periodic Twiss at the cell start (F-quad entrance)
+Gq   = 32.8913 ;                        # T/m, gives 94.40 deg per 0.42 m period
+Ibeam = 0.075 ;                      # A, 75 mA
+Qb   = 5.383e-11 ;                  # C: lambda*sqrt(2pi)*sigmaz with lambda=I/(beta c)=2.104e-9 C/m
+sx   = 1.277008e-03 ; sxp = 2.294425e-03 ;
+sy   = 1.340791e-03 ; syp = 2.409025e-03 ;
+div  = -4.60399 ;
+sigmaz = 1.02e-2 ;
+
+setparticles( "beam", nps, mp, -qe, Qb ) ;
+setxdist(  "beam", "g", 0, sx, 4, 4 ) ;
+setydist(  "beam", "g", 0, sy, 4, 4 ) ;
+setzdist(  "beam", "g", 0, sigmaz, 4, 4 ) ;
+setGBxdist("beam", "g", 0, gmb*sxp, 4, 4 ) ;
+setGBydist("beam", "g", 0, gmb*syp, 4, 4 ) ;
+setGBzdist("beam", "g", gmb, 1e-4, 4, 4 ) ;
+addxdiv( "beam", 0, div ) ;
+addydiv( "beam", 0, div ) ;
+quadrupole( "wcs","z", 0.0500, 0.100,  Gq ) ;
+quadrupole( "wcs","z", 0.2600, 0.100, -Gq ) ;
+quadrupole( "wcs","z", 0.4700, 0.100,  Gq ) ;
+quadrupole( "wcs","z", 0.6800, 0.100, -Gq ) ;
+if( dflt == 1 ) {
+  spacecharge3Dmesh() ;
+} else {
+  spacecharge3Dmesh( "MeshNbunch", nb, nb, nb, "MeshBoxSize", box, "MeshBoxAccuracy", macc ) ;
+}
+accuracy(5) ;
+tout( 0.000000e+00 ) ;
+tout( 5.612250e-10 ) ;
+tout( 1.122450e-09 ) ;
+tout( 1.683675e-09 ) ;
+tout( 2.244900e-09 ) ;
+tout( 2.806125e-09 ) ;
+tout( 3.367350e-09 ) ;
+tout( 3.928575e-09 ) ;
+tout( 4.489800e-09 ) ;
+tout( 5.051025e-09 ) ;
+tout( 5.612250e-09 ) ;
+tout( 6.173475e-09 ) ;
+tout( 6.734700e-09 ) ;
+tout( 7.295925e-09 ) ;
+tout( 7.857150e-09 ) ;
+tout( 8.418375e-09 ) ;
+tout( 8.979600e-09 ) ;
+tout( 9.540825e-09 ) ;
+tout( 1.010205e-08 ) ;
+tout( 1.066328e-08 ) ;
+tout( 1.122450e-08 ) ;
+tout( 1.178573e-08 ) ;
+tout( 1.234695e-08 ) ;
+tout( 1.290818e-08 ) ;
+tout( 1.346940e-08 ) ;
+tout( 1.403063e-08 ) ;
+tout( 1.459185e-08 ) ;
+tout( 1.515308e-08 ) ;
+tout( 1.571430e-08 ) ;
+tout( 1.627553e-08 ) ;
+tout( 1.683675e-08 ) ;
+tout( 1.739798e-08 ) ;
+tout( 1.795920e-08 ) ;
+tout( 1.852043e-08 ) ;
+tout( 1.908165e-08 ) ;
+tout( 1.964288e-08 ) ;
+tout( 2.020410e-08 ) ;
+tout( 2.076533e-08 ) ;
+tout( 2.132655e-08 ) ;
+tout( 2.188778e-08 ) ;
+tout( 2.244900e-08 ) ;
+tout( 2.301023e-08 ) ;
+tout( 2.357145e-08 ) ;
+tout( 2.413268e-08 ) ;

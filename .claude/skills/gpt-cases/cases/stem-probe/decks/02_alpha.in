@@ -1,0 +1,36 @@
+# stem-probe stage 2 -- aperture / alpha scan: geometric probe radius (T3, T4).
+# alpha is set by the physical aperture, R_ap = alpha*(z_ap) (source at the origin).
+# The rms spot at the best of the screens is r_geom(alpha); add 0.61*lambda/alpha by
+# hand (GPT is a ray tracer: no diffraction).  lambda = 2.508 pm at 200 keV.
+#   gpt -o 02.gdf 02_alpha.in alpha=1e-2
+if( !defined(Eo) )    Eo    = 200e3 ;
+if( !defined(I) )     I     = 4100 ;
+if( !defined(Rcoil) ) Rcoil = 0.005 ;
+if( !defined(zlens) ) zlens = 0.30 ;
+if( !defined(z_ap) )  z_ap  = 0.29 ;
+if( !defined(alpha) ) alpha = 1e-2 ;    # cone half-angle [rad]  -> R_ap = alpha*z_ap
+if( !defined(nps) )   nps   = 6000 ;
+if( !defined(zc) )    zc    = 0.3084 ;
+if( !defined(dz) )    dz    = 0.0002 ;
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", nps, me, qe, 0 ) ;
+setxdist("beam","d",0) ; setydist("beam","d",0) ; setzdist("beam","d",0) ;
+setGBrxydist("beam","u", alpha*GB0/2, alpha*GB0 ) ;
+setGBphidist("beam","u", 0, 2*pi ) ;
+setGdist("beam","d", G0 ) ;
+aperture( "wcs","z", z_ap, alpha*z_ap ) ;
+solenoid( "wcs","z", zlens, Rcoil, I ) ;
+screen( "wcs","I", zc-3*dz ) ;
+screen( "wcs","I", zc-2*dz ) ;
+screen( "wcs","I", zc-dz ) ;
+screen( "wcs","I", zc ) ;
+screen( "wcs","I", zc+dz ) ;
+screen( "wcs","I", zc+2*dz ) ;
+screen( "wcs","I", zc+3*dz ) ;
+aberrations( 5, "MinR2", 0.99 ) ;
+accuracy( 6 ) ;
+# Bound the tracking volume.  At alpha >= 20 mrad a few particles are reflected at
+# the solenoid fringe and travel backwards for ever: without this line gpt never
+# terminates and leaves a 0-byte output (t reached 1.5e7 s before the bound).
+zminmax( "wcs","I", -0.001, 0.5 ) ;

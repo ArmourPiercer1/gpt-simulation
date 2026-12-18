@@ -1,0 +1,34 @@
+# T6: LSC energy modulation in a drift (no bends, no compression).
+#   Beam: 250 pC, sigma_z = 200 um, sigma_delta = 2e-5, r_b = 0.3 mm,
+#         ripple lambda = 50 um (alpha = 0.15) -> I_1 = 2 I0 b at k0.
+#   Expect (long-lambda LSC limit, r_b = 0.3 mm, lambda = 50 um): |Z| = 96 ohm/m.
+#   A purely reactive Z gives  d(delta)/ds = -(e/(gamma mc^2)) Z I_1  in quadrature:
+#   the energy modulation grows linearly while b stays constant.
+#   gpt -o lsc_drift.gdf lsc_drift.in nps=20000 Qtot=-250e-12
+if( !defined(nps)  ) nps  = 20000 ;
+if( !defined(Qtot) ) Qtot = -250e-12 ;
+if( !defined(nfac) ) nfac = 1 ;
+
+spacecharge3Dmesh( "MeshNfac",nfac ) ;
+
+gamma = 489 ; gammabeta = sqrt(gamma^2-1) ;
+sigma_s = 200e-6 ; sigx = 0.3e-3 ; epsn = 1e-6 ;
+
+setparticles( "beam", nps, me, qe, Qtot ) ;
+setxdist( "beam", "g", 0, sigx, 5, 5 ) ;
+setydist( "beam", "g", 0, sigx, 5, 5 ) ;
+setzdist( "beam", "g", 0, sigma_s, 5, 5 ) ;
+addzoscillation( "beam", 0.15, 2*pi/50e-6 ) ;
+setGdist(  "beam", "g", gamma, 2e-5*gamma, 5, 5 ) ;
+setGBxdist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;
+setGBydist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;
+
+zminmax( "wcs","I", -1, 5 ) ;
+accuracy( 6 ) ;
+writedG() ;
+outputvalue( "k0", 2*pi/50e-6 ) ;
+
+screen( "wcs","I", 0.0 ) ;
+screen( "wcs","I", 0.2 ) ;
+screen( "wcs","I", 2.2 ) ;
+screen( "wcs","I", 4.2 ) ;

@@ -1,0 +1,94 @@
+# csr-dipole / csr_bend.in
+# 100 MeV, 1 nC, sigma_z = 100 um, cold beam, one 2.0 m sector bend rho = 5 m,
+# 0.3 m drift upstream, 2.0 m drift downstream. csr1d("NoCoulomb") + writedG.
+#
+# Command-line overrides (all optional):
+#   nps      particles           (default 20000)
+#   csr      0 = csr1d off       (default 1)
+#   dtm      dtmax [s]           (default 25e-12)
+#   rho      bend radius [m]     (default 5.0)
+#   sigz     rms bunch length [m](default 100e-6)
+#   prec     CSRprecision        (default 3)
+#   pts      Points (4|16)       (default 4)
+#   csrfirst 1 = csr1d before magnets, 0 = after (default 1)
+#   pipeR    radius of the straight pipe in the upstream drift  [m], 0 = no pipe
+#   pipeR2   radius of the pipe in the downstream drift (beam frame) [m], 0 = no pipe
+#
+if( !defined(nps) )      nps      = 20000 ;
+if( !defined(csr) )      csr      = 1 ;
+if( !defined(dtm) )      dtm      = 25e-12 ;
+if( !defined(rho) )      rho      = 5.0 ;
+if( !defined(sigz) )     sigz     = 100e-6 ;
+if( !defined(prec) )     prec     = 3 ;
+if( !defined(pts) )      pts      = 4 ;
+if( !defined(csrfirst) ) csrfirst = 1 ;
+if( !defined(pipeR) )    pipeR    = 0 ;
+if( !defined(pipeR2) )   pipeR2   = 0 ;
+
+if( csrfirst && csr ) csr1d( "NoCoulomb", "CSRprecision", prec, "Points", pts ) ;
+
+# ---- beam ------------------------------------------------------------------
+Qtot = -1.0e-9 ;                 # 1 nC
+E0   = 100e6 ;                   # 100 MeV
+sigx = 100e-6 ;
+sigy = 100e-6 ;
+G0   = 1 + abs(qe)*E0/(me*c^2) ; # gamma = 196.7
+GB0  = sqrt( G0^2 - 1 ) ;
+
+Lbend = 2.0 ;                    # arc length of the sector bend
+Ld0   = 0.3 ;                    # drift before the bend
+Ld1   = 2.0 ;                    # drift after the bend
+th    = Lbend/rho ;              # 0.4 rad = 22.918 deg
+Lb    = rho*tan(th/2) ;          # entry plane -> apex (tangent intersection)
+
+setparticles( "beam", nps, me, qe, Qtot ) ;
+setxdist(  "beam","g", 0, sigx, 5, 5 ) ;
+setydist(  "beam","g", 0, sigy, 5, 5 ) ;
+setzdist(  "beam","g", 0, sigz, 5, 5 ) ;
+setGdist(  "beam","g", G0, 0, 5, 5 ) ;    # cold: sigma_E = 0
+setGBxdist("beam","g", 0, 0, 5, 5 ) ;     # no divergence
+setGBydist("beam","g", 0, 0, 5, 5 ) ;
+setextrapolate( "beam", -Ld0/c ) ;        # beam at z = -0.3 m at t = 0
+
+# ---- one sector bend, entry plane at the wcs origin ------------------------
+# ccs(ECS, x,y,z, xaxis..., yaxis...): the new z-axis is xaxis x yaxis.
+# xaxis = (cos th, 0, -sin th), yaxis = y  ->  zaxis = (sin th, 0, cos th),
+# i.e. the bend goes toward +x and the electron follows it (verified in geom.in).
+Bf = GB0*me*c/( abs(qe)*rho ) ;           # 0.0671 T at rho = 5 m
+ccs( "wcs", 0,0,Lb, cos(th),0,-sin(th), 0,1,0, "cbend" ) ;
+sectormagnet( "wcs","cbend","wcs", rho, Bf, 0,0, 0.0, 100, 0 ) ;
+
+if( !csrfirst && csr ) csr1d( "NoCoulomb", "CSRprecision", prec, "Points", pts ) ;
+
+# ---- optional chamber boundaries -------------------------------------------
+# (1) straight pipe co-axial with the beam in the upstream drift
+if( pipeR > 0 || pipeR2 > 0 ) forwardscatter( "wcs","I","remove",0 ) ;
+if( pipeR  > 0 ) scatterpipe( "wcs","I", -Ld0, 0.0, pipeR ) scatter="remove" ;
+# (2) straight pipe co-axial with the beam in the downstream drift: the beam
+#     leaves the bend at (rho*(1-cos th), 0, rho*sin th) along (sin th,0,cos th)
+if( pipeR2 > 0 ) {
+  ccs( "wcs", rho*(1-cos(th)),0,rho*sin(th), cos(th),0,-sin(th), 0,1,0, "cexit" ) ;
+  scatterpipe( "cexit","I", 0.0, Ld1, pipeR2 ) scatter="remove" ;
+}
+
+# ---- output ----------------------------------------------------------------
+zminmax( "wcs","I", -1, 10 ) ;
+accuracy( 6 ) ;
+dtmax = dtm ;
+writedG() ;
+
+# planes are perpendicular to wcs z; wcs z grows monotonically along the line
+screen( "wcs","I", -0.25 ) ;      # upstream drift
+screen( "wcs","I",  0.00 ) ;      # bend entry plane
+screen( "wcs","I",  0.25 ) ;
+screen( "wcs","I",  0.50 ) ;
+screen( "wcs","I",  0.75 ) ;
+screen( "wcs","I",  1.00 ) ;
+screen( "wcs","I",  1.25 ) ;
+screen( "wcs","I",  1.50 ) ;
+screen( "wcs","I",  1.75 ) ;
+screen( "wcs","I",  rho*sin(th) ) ;   # bend exit plane (z = 1.9469 m)
+screen( "wcs","I",  2.30 ) ;      # downstream drift
+screen( "wcs","I",  2.75 ) ;
+screen( "wcs","I",  3.25 ) ;
+screen( "wcs","I",  3.75 ) ;

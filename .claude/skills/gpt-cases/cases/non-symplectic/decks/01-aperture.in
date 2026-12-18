@@ -1,0 +1,41 @@
+# Stage 1 -- round Gaussian beam through a round aperture.
+# Analytic: T = 1-exp(-a^2/2);  eps_x/eps_0 = sqrt([1-(1+a^2/2)exp(-a^2/2)]/[1-exp(-a^2/2)]).
+# 4-D: (eps_x/eps_0)(eps_y/eps_0) with the same factor in y  ->  0.229 at a=1.
+#
+# Beam: sigma_x = sigma_y = 100 um, eps_n = 1 um (1 mm mrad), 100 MeV, waist at z=0.
+# eps_n = sigma_x * sigma_(gamma beta_x)  =>  sigma_(g bx) = 1e-2, sigma_x' = 5.1e-5 rad.
+# Run:  gpt -o out.gdf 01-aperture.in a=1
+# Override N for a smoke run:  ... a=1 N=301
+
+if(!defined(N))    N    = 20001 ;
+if(!defined(a))    a    = 1.0 ;          # aperture radius in units of sigma_x
+if(!defined(K0))   K0   = 100e6 ;        # kinetic energy [eV]
+if(!defined(sigx)) sigx = 100e-6 ;
+
+emit  = 1.0e-6 ;                         # normalized emittance [m rad]
+G0    = 1 + abs(qe)*K0/(me*c^2) ;   # K0 in eV; qe converts eV -> J
+GB0   = sqrt(G0^2-1) ;
+sigGB = emit/sigx ;                      # sigma of gamma*beta_x
+R     = a*sigx ;
+
+setparticles("beam",N,me,qe,0) ;
+setxdist("beam","g",0,sigx,5,5) ;
+setydist("beam","g",0,sigx,5,5) ;
+setzdist("beam","d",0) ;
+# energy LAST: setGdist re-balances gamma*beta_z around the transverse momenta,
+# so gamma comes out exactly G0 instead of sqrt(G0^2+GBx^2+GBy^2).
+setGBxdist("beam","g",0,sigGB,5,5) ;
+setGBydist("beam","g",0,sigGB,5,5) ;
+setGdist("beam","d",G0) ;
+
+screen("wcs","I",0.09) ;                 # input distribution (no cut yet) -> eps_0
+aperture("wcs","z",0.1,R) ;              # thin round aperture at z = 0.1 m
+screen("wcs","I",0.11) ;                 # 10 mm downstream: survivors only
+
+accuracy(6) ;
+# The aperture removes particles from an END-OF-STEP user function, so a step that
+# spans both the aperture and the screen lets the screen record particles the
+# aperture kills (measured: 3000/3000 saved instead of 1182 at dt=free flight).
+# dtmax = 1e-11 s = 3 mm of travel forces the removal to land before the screen.
+dtmax = 1e-11 ;
+tmax  = 0.6e-9 ;

@@ -30,7 +30,9 @@ Rule: whenever an element's field exists over a thickness **L** (RF gap, short m
 
 ## Output arrays
 
-Always: `ID, x, y, z, rxy` [m], `Bx, By, Bz` (β), `G` (γ), `m, q, nmacro, rmacro`. Screen adds `t` [s]. `tout` adds `fEx..fEz` [V/m], `fBx..fBz` [T]. Spin mode adds `spinx,spiny,spinz,sping`.
+Always: `ID, x, y, z, rxy` [m], `Bx, By, Bz` (β), `G` (γ), `m, q, nmacro, rmacro`. Screen adds `t` [s]. `tout` adds `fEx..fEz` [V/m], `fBx..fBz` [T]. Spin mode adds `spinx,spiny,spinz,sping`. `writedG()` adds **`dG` = Δγ** (a Lorentz-factor *change*, not a relative one: divide by γ, or use `ΔE[MeV] = dG·0.511`); it must be declared before the output triggers. `aberrations(…)` adds the aberration-fit block.
+
+**A `screen` at the beam's own starting `z` catches only about half the particles** (measured 10002/20000 at z = 0) — start the beam upstream of the first screen, or ignore that screen. Charge from an output file is `abs(q·nmacro).sum()`, not the `Qtot` you passed (screens subsample). For longitudinal position use `−c·(t − median(t))` (equivalently `z − median(z)`); raw `z` folds the bunch's drift into its length.
 
 `outputvalue("name", expr) ;` writes a named scalar per run (handy for MR/analysis).
 

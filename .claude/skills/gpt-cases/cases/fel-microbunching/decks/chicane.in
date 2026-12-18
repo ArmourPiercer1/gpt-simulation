@@ -1,0 +1,84 @@
+# Microbunching in a 4-bend chicane -- generic staged deck (fel-microbunching case).
+#   250 MeV (gamma 489), rho, Lb = 0.5 m, L1 = 4.0 m, L2 = 1.0 m, sigma_z = 200 um.
+#   Ripple: lambda = 50 um, alpha = amp.  Chirp: h = -|chirp| m^-1  (head decelerated).
+#   mode 0 : no collective element      (Q=0 baseline; b(k0) still falls ~22 %
+#            because non-linear compression washes out the bunching -- see REPORT)
+#   mode 1 : spacecharge3Dmesh          (LSC only)
+#   mode 2 : csr1d("NoCoulomb")         (CSR only)
+#   mode 3 : csr1d()                    (CSR + Coulomb; the only "both" that may be run)
+# csr1d already contains the Coulomb term: never add a spacecharge* element in mode 2/3.
+# dtfac : dtmax = dtfac*Lb/c (default 1 -> 1.67 ns).  dtfac=4e-4 is the CASE value sigma_z/c; it is
+#         ~2500x finer and did not complete in 20 min at 20k particles, so it is not the default here.
+
+if( !defined(nps)   ) nps   = 20000 ;
+if( !defined(Qtot)  ) Qtot  = -250e-12 ;
+if( !defined(h) ) h = -34.4 ;               # [1/m], delta = h*z (head, z>0, decelerated)
+if( !defined(amp)   ) amp   = 0.15 ;
+if( !defined(rho)   ) rho   = 10.35 ;
+if( !defined(mode)  ) mode  = 0 ;
+if( !defined(nfac)  ) nfac  = 1 ;
+if( !defined(np)    ) npow  = 1/3 ;
+if( !defined(prec)  ) prec  = 3 ;
+if( !defined(npts)  ) npts  = 4 ;
+
+if( !defined(seed) ) seed = 0 ;
+if( seed == 1 ) randomize ;
+
+if( mode == 1 ) spacecharge3Dmesh( "MeshNfac",nfac, "MeshNpow",npow ) ;
+if( mode == 2 ) csr1d( "NoCoulomb", "MeshNfac",nfac, "MeshNpow",npow, "CSRprecision",prec, "Points",npts ) ;
+if( mode == 3 ) csr1d( "MeshNfac",nfac, "MeshNpow",npow, "CSRprecision",prec, "Points",npts ) ;
+
+gamma     = 489 ;
+gammabeta = sqrt( gamma^2 - 1 ) ;
+beta      = sqrt( 1 - 1/gamma^2 ) ;
+
+Lb = 0.5 ; L1 = 4.0 ; L2 = 1.0 ;
+sigma_s = 200e-6 ;
+start_s = -10e-3 ;
+epsn    = 1e-6 ;                  # normalised emittance
+sigx    = 0.3e-3 ;                # r_b = 0.3 mm
+th      = Lb/rho ;
+BfieldA = gammabeta*me*c/( abs(qe)*rho ) ;
+
+setparticles( "beam", nps, me, qe, Qtot ) ;
+setxdist( "beam", "g", 0, sigx, 5, 5 ) ;
+setydist( "beam", "g", 0, sigx, 5, 5 ) ;
+setzdist( "beam", "g", 0, sigma_s, 5, 5 ) ;
+addzoscillation( "beam", amp, 2*pi/50e-6 ) ;                # lambda = 50 um
+setGdist(  "beam", "g", gamma, 2e-5*gamma, 5, 5 ) ;         # sigma_delta = 2e-5
+setGBxdist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;             # gamma*beta_x
+setGBydist( "beam", "g", 0, epsn/sigx, 5, 5 ) ;
+addzdiv( "beam", 0, (me*c*c/abs(qe))*(gamma-1)*h ) ;       # energy chirp, d(delta)/dz = h
+setextrapolate( "beam", start_s/c ) ;
+
+zB1 = Lb/2 ;
+zB2 = zB1 + L1 + Lb ;
+zB3 = zB2 + L2 + Lb ;
+zB4 = zB3 + L1 + Lb ;
+zf  = zB4 + Lb/2 + 1.0 ;
+
+gap = 5e-3 ; d1 = 0 ; b1 = 2/gap ; b2 = 0 ;
+
+rectmagnet( "wcs","z", zB1, 10,Lb, +BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB2, 10,Lb, -BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB3, 10,Lb, -BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB4, 10,Lb, +BfieldA, d1,b1,b2 ) ;
+
+zminmax( "wcs","I", -1, zf+1 ) ;
+accuracy( 6 ) ;
+if( !defined(dtfac) ) dtfac = 1 ;
+dtmax = dtfac*Lb/c ;
+writedG() ;
+outputvalue( "theta", th ) ;
+outputvalue( "R56_analytic", -2*th^2*(L1+2*L2/3) ) ;
+outputvalue( "h_used", h ) ;
+
+screen( "wcs","I", 0.0 ) ;                # B1 entry
+screen( "wcs","I", 0.5 ) ;                # B1 exit
+screen( "wcs","I", 4.5 ) ;                # B2 entry
+screen( "wcs","I", 5.0 ) ;                # B2 exit
+screen( "wcs","I", 6.0 ) ;                # B3 entry
+screen( "wcs","I", 6.5 ) ;                # B3 exit
+screen( "wcs","I", 10.5 ) ;               # B4 entry
+screen( "wcs","I", 11.0 ) ;               # B4 exit
+screen( "wcs","I", zf ) ;

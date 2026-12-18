@@ -1,0 +1,16 @@
+# stage 2: same uniform cylinder, four different space-charge models
+#   solver 1 = spacecharge3Dmesh (nb=32, box=20 sigma)
+#   solver 2 = spacecharge3Dtree (0.5 m bucket)
+#   solver 3 = spacecharge3D (exact point-to-point)
+if( !defined(nps) )  nps = 20000 ;
+if( !defined(solver) ) solver = 1 ;
+rad = 5.0e-3 ; Lcyl = 20.0e-3 ; Qt = 2.86e-10 ;
+setparticles( "beam", nps, mp, -qe, Qt ) ;
+setrxydist( "beam", "u", rad/2, rad ) ;
+setphidist( "beam", "u", 0, 2*pi ) ;
+setzdist(  "beam", "u", 0, Lcyl ) ;
+if( solver == 1 ) spacecharge3Dmesh( "MeshNbunch", 32, 32, 32, "MeshBoxSize", 5, "MeshBoxAccuracy", 0 ) ;
+if( solver == 2 ) spacecharge3Dtree( 0.5 ) ;
+if( solver == 3 ) spacecharge3D() ;
+setrmacrodist( "beam", "u", 0.25e-3, 0 ) ;
+accuracy(9) ; tout( 0.1e-9 ) ;

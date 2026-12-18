@@ -1,0 +1,35 @@
+# stem-probe stage 4 -- octupole in a round beam (T7).
+# There is NO standalone octupole element: use bmultipole with only Ooctupole set.
+#  * every Enge b1 must be > 0 (bmultipole errors out otherwise: "b1 must be positive")
+#  * O is in T/m^3 and B = O*r^3: at r=1 mm, O=800 gives ~1e-7 T, i.e. A3 stays EXACTLY
+#    zero.  Measurable A3 needs O >~ 3e5.  This deck defaults to 5e5.
+#  * aberrations(3) is enough for A3 and 30x cheaper than aberrations(5)
+#    (1.8 s vs 26 s at 200 particles) -- see SKILL-FEEDBACK.md section 4.
+#   gpt -o 04.gdf 04_octupole.in O=5e5
+#   gpt -o 04.gdf 04_octupole.in O=1e6
+if( !defined(Eo) )    Eo=200e3 ;
+if( !defined(nps) )   nps=4000 ;
+if( !defined(I) )     I=4100 ;
+if( !defined(r0) )    r0=1e-3 ;         # source radius [m]
+if( !defined(amax) )  amax=2e-3 ;       # source half-angle [rad]
+if( !defined(O) )     O=5e5 ;           # octupole gradient [T/m^3]
+if( !defined(L) )     L=0.008 ;         # octupole length [m]
+if( !defined(zm) )    zm=0.296 ;
+if( !defined(zq) )    zq=0.30 ;
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", nps, me, qe, 0 ) ;
+setrxydist( "beam","u", r0/2, r0 ) ;
+setphidist( "beam","u", 0, 2*pi ) ;
+setGBrxydist( "beam","u", amax*GB0/2, amax*GB0 ) ;
+setGBphidist( "beam","u", 0, 2*pi ) ;
+setGdist( "beam","d", G0 ) ;
+setzdist( "beam","d", 0 ) ;
+bmultipole( "wcs","z", zm, L, 0,0,50, 0,0,50, 0,0,50, O,0,50 ) ;
+solenoid( "wcs","z", zq, 0.005, I ) ;
+screen( "wcs","I", 0.3081 ) ;
+screen( "wcs","I", 0.3083 ) ;
+screen( "wcs","I", 0.3085 ) ;
+screen( "wcs","I", 0.3087 ) ;
+aberrations( 3, "MinR2", 0.99 ) ;
+accuracy( 5 ) ;

@@ -1,0 +1,24 @@
+# stem-probe stage 3 -- chromatic defocus.
+# The fit reports chromatic orders 1,2,... as C1_1, C1_2 (NOT "C1_c").
+# Absolute scale of the fitted C1 is not the metre-scale defocus: for Cc use the
+# ray-traced focus shift (decks/05_ray_focus.in) -- see REPORT.md trap 2.
+#   gpt -o 03.gdf 03_chromatic.in delta=1e-3
+if( !defined(Eo) )    Eo    = 200e3 ;
+if( !defined(I) )     I     = 4100 ;
+if( !defined(Rcoil) ) Rcoil = 0.005 ;
+if( !defined(zlens) ) zlens = 0.30 ;
+if( !defined(delta) ) delta = 1e-3 ;    # rms relative energy spread (dE/E)
+if( !defined(alpha) ) alpha = 5e-3 ;
+if( !defined(nps) )   nps   = 4000 ;
+if( !defined(zs) )    zs    = 0.30828 ;
+G0  = 1 + abs(qe)*Eo/(me*c^2) ;
+GB0 = sqrt(G0^2-1) ;
+setparticles( "beam", nps, me, qe, 0 ) ;
+setxdist("beam","d",0) ; setydist("beam","d",0) ; setzdist("beam","d",0) ;
+setGBrxydist("beam","u", alpha*GB0/2, alpha*GB0 ) ;
+setGBphidist("beam","u", 0, 2*pi ) ;
+setGdist( "beam","u", G0*(1-delta), 2*delta*G0 ) ;   # centre G0(1-delta), full width 2*delta*G0
+solenoid( "wcs","z", zlens, Rcoil, I ) ;
+screen( "wcs","I", zs ) ;
+aberrations( 3, "MinR2", 0.99, "MaxEnergyOrder", 2 ) ;
+accuracy( 6 ) ;

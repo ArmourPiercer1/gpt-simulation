@@ -1,0 +1,47 @@
+# Stage 2 -- 1-D slit (half-width a*sigma_x) in the same beam as stage 1.
+# Analytic: T = 2*Phi(a)-1 ;  eps_x/eps_0 = sqrt(1 - 2 a phi(a)/(2 Phi(a)-1)).
+# a=1 -> T = 68.27 %, eps ratio 0.540 ;   a=0.5 -> 35.15 %, 0.284.
+#
+# multislit(ECS,a,b,L,d,N): a = FULL slit width in x, b = FULL height in y,
+# L = FULL thickness in z, d = pitch, N = number of slits.  N=1 leaves a spurious
+# half-opening at |x| = d (the periodic pattern is clipped only at |x| > (N+1)d/2),
+# harmless while the beam is truncated well inside d.
+#
+# No dtmax is needed here: a local element has a hard z-extent that the stepper
+# resolves.  Verified: L = 1e-6 m gives bit-identical T with dtmax = 1e-9 and
+# dtmax = 1e-13 (0.21 s vs 16 s).  (Contrast: the aperture element is an
+# END-OF-STEP function and DOES need a step bound -- see 01-aperture.in.)
+#
+# L is a modelling choice.  L = 1e-6 is the infinitely thin knife-edge the
+# analytic formula assumes; L = 1e-3 is a 1 mm W mask, which also collimates
+# (walls absorb, they do not scatter).  Collimation needs |x'| > a/(2L) = 100 mrad
+# for this a/L, so at the 51 urad (or even 1 mrad, sigGB=0.2) divergence of this
+# beam the two are equal to 0.1 % -- measured.
+#
+# Run:  gpt -o out.gdf 02-slit.in a=1
+#       gpt -o thick.gdf 02-slit.in a=1 L=1e-3
+
+if(!defined(N))      N      = 20001 ;
+if(!defined(a))      a      = 1.0 ;
+if(!defined(K0))     K0     = 100e6 ;
+if(!defined(sigx))   sigx   = 100e-6 ;
+if(!defined(L))      L      = 1e-6 ;      # slit thickness [m]
+if(!defined(sigGB))  sigGB  = 1.0e-6/sigx ;  # sigma of gamma*beta_x  (eps = 1 um)
+
+G0    = 1 + abs(qe)*K0/(me*c^2) ;
+w     = 2*a*sigx ;                        # FULL slit width [m]
+
+setparticles("beam",N,me,qe,0) ;
+setxdist("beam","g",0,sigx,5,5) ;
+setydist("beam","g",0,sigx,5,5) ;
+setzdist("beam","d",0) ;
+setGBxdist("beam","g",0,sigGB,5,5) ;
+setGBydist("beam","g",0,sigGB,5,5) ;
+setGdist("beam","d",G0) ;
+
+screen("wcs","I",0.09) ;
+multislit("wcs","z",0.1, w, 4e-3, L, 1e-3, 1) ;   # 200 um slit, 1 mm pitch, 1 slit
+screen("wcs","I",0.11) ;
+
+accuracy(6) ;
+tmax = 0.6e-9 ;

@@ -1,0 +1,56 @@
+# Stage 0: R56 and achromaticity of the 4-bend chicane (fel-microbunching case).
+#   Measured R56 = +20.355 mm (this deck's convention: POSITIVE, so compression needs h < 0),
+#   +0.3 % against an exact geometric trace, -6.6 % against CASE's -2th^2(L1+2L2/3).
+#   b1 = 2/gap (manual default) leaves R16 = +2.16 mm; b1=0 gives 0.135 mm -> the Enge fringe
+#   breaks the achromaticity, the hard-edge geometry does not.  Fit with b1=0 for the ideal case.
+# Stage 0 - geometric R56 of the 4-bend chicane, Q = 0, delta-z, uniform +-1% energy.
+# Reduced deck of the case: 250 MeV (gamma 489), rho = 10.35 m, Lb = 0.5 m,
+# L1 = 4.0 m, L2 = 1.0 m  ->  analytic R56 = -2 th^2 (L1 + 2 L2/3) = -21.9 mm.
+# Fit: R56 = cov(z_rel, d)/var(d) with z_rel = -c (t - <t>) at a screen.
+
+if( !defined(nps) ) nps = 3000 ;
+
+gamma     = 489 ;                        # 250 MeV total energy
+gammabeta = sqrt( gamma^2 - 1 ) ;
+beta      = sqrt( 1 - 1/gamma^2 ) ;
+
+Lb  = 0.5 ;                              # magnet length
+rho = 10.35 ;                            # bend radius
+L1  = 4.0 ;                              # drift B1-B2
+L2  = 1.0 ;                              # drift B2-B3
+start_s = -10e-3 ;
+
+th = Lb/rho ;
+BfieldA = gammabeta*me*c/( abs(qe)*rho ) ;
+
+setparticles( "beam", nps, me, qe, 0 ) ;
+setxdist( "beam", "g", 0, 3e-4, 5, 5 ) ;
+setydist( "beam", "g", 0, 3e-4, 5, 5 ) ;
+setzdist( "beam", "d", 0 ) ;             # point source: z_f = R56 d exactly (to 1st order)
+setGdist( "beam", "u", gamma, 0.02*gamma ) ;   # +-1 % energy
+
+zB1 = Lb/2 ;
+zB2 = zB1 + L1 + Lb ;
+zB3 = zB2 + L2 + Lb ;
+zB4 = zB3 + L1 + Lb ;
+zf  = zB4 + Lb/2 + 1.0 ;
+
+gap = 5e-3 ; d1 = 0 ; if( !defined(b1) ) b1 = 2/gap ; if( !defined(b2) ) b2 = 0 ;
+
+rectmagnet( "wcs","z", zB1, 10,Lb, +BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB2, 10,Lb, -BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB3, 10,Lb, -BfieldA, d1,b1,b2 ) ;
+rectmagnet( "wcs","z", zB4, 10,Lb, +BfieldA, d1,b1,b2 ) ;
+
+zminmax( "wcs","I", -1, zf+1 ) ;
+accuracy( 6 ) ;
+dtmax = Lb/c ;
+outputvalue( "R56_geo_input", -2*th^2*(L1+2*L2/3) ) ;
+outputvalue( "theta", th ) ;
+
+screen( "wcs","I", 0.0 ) ;               # B1 entrance
+screen( "wcs","I", zB1+Lb/2 ) ;          # B1 exit
+screen( "wcs","I", zB2+Lb/2 ) ;          # B2 exit
+screen( "wcs","I", zB3+Lb/2 ) ;          # B3 exit
+screen( "wcs","I", zB4+Lb/2 ) ;          # B4 exit
+screen( "wcs","I", zf ) ;
